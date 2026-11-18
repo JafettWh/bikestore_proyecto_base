@@ -22,6 +22,7 @@ export const AdminDashboardPage = ({ products = [], orders = [], onNavigate, onS
     const [userSearch, setUserSearch] = useState("");
     const [productPage, setProductPage] = useState(1);
     const [userPage, setUserPage] = useState(1);
+    const [shipmentPage, setShipmentPage] = useState(1);
     const [salesChartView, setSalesChartView] = useState("days");
     const [salesChartYear, setSalesChartYear] = useState(new Date().getFullYear());
     const [salesChartMonth, setSalesChartMonth] = useState(new Date().getMonth());
@@ -88,8 +89,14 @@ export const AdminDashboardPage = ({ products = [], orders = [], onNavigate, onS
     const pageSize = 10;
     const productPageCount = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
     const userPageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+    const shipmentPageCount = Math.max(1, Math.ceil(managedOrders.length / pageSize));
     const visibleProducts = filteredProducts.slice((productPage - 1) * pageSize, productPage * pageSize);
     const visibleUsers = filteredUsers.slice((userPage - 1) * pageSize, userPage * pageSize);
+    const visibleShipments = managedOrders.slice((shipmentPage - 1) * pageSize, shipmentPage * pageSize);
+
+    useEffect(() => {
+      setShipmentPage((page) => Math.min(page, Math.max(1, Math.ceil(managedOrders.length / pageSize))));
+    }, [managedOrders.length]);
 
     useEffect(() => {
       const controller = new AbortController();
@@ -714,7 +721,7 @@ export const AdminDashboardPage = ({ products = [], orders = [], onNavigate, onS
                     </tr>
                   </thead>
                   <tbody className="admin-dashboard-tbody-1">
-                    {managedOrders.map((order) => (
+                    {visibleShipments.map((order) => (
                       <tr key={order.internalId} className="admin-dashboard-tr-2">
                         <td className="admin-dashboard-td-3">
                           {order.orderNumber}
@@ -750,6 +757,12 @@ export const AdminDashboardPage = ({ products = [], orders = [], onNavigate, onS
             ) : (
               <p className="admin-dashboard-shipments-empty">Aún no hay pedidos para gestionar.</p>
             )}
+            <div className="admin-dashboard-pagination" aria-label="Paginación de envíos">
+              <span>{managedOrders.length ? `${(shipmentPage - 1) * pageSize + 1}-${Math.min(shipmentPage * pageSize, managedOrders.length)} de ${managedOrders.length}` : "0 envíos"}</span>
+              <button type="button" onClick={() => setShipmentPage((page) => Math.max(1, page - 1))} disabled={shipmentPage === 1}>Anterior</button>
+              <span>Página {shipmentPage} de {shipmentPageCount}</span>
+              <button type="button" onClick={() => setShipmentPage((page) => Math.min(shipmentPageCount, page + 1))} disabled={shipmentPage === shipmentPageCount}>Siguiente</button>
+            </div>
           </section>
         )}
       </main>

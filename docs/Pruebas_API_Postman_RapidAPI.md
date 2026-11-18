@@ -176,6 +176,18 @@ Content-Type: application/json
 }
 ```
 
+Para cambiar la contraseña desde el perfil, agrega los tres campos siguientes al mismo `PATCH`; la contraseña nueva debe tener al menos 8 caracteres, no superar 72 bytes UTF-8 y ser distinta a la actual:
+
+```json
+{
+  "currentPassword": "ClaveAnterior2026!",
+  "newPassword": "ClaveNueva2026!",
+  "confirmNewPassword": "ClaveNueva2026!"
+}
+```
+
+La API verifica la contraseña actual y guarda la nueva con bcrypt. Si no se incluyen los tres campos, solo se actualizan los datos del perfil.
+
 ## 4. Recuperación de contraseña (opcional)
 
 El envío requiere que SMTP/Gmail esté configurado en `backend/.env`.
@@ -458,7 +470,17 @@ Content-Type: application/json
 }
 ```
 
-La API exige los tres campos. No se cambia la contraseña mediante esta ruta.
+La API exige los tres campos. Para restablecer la contraseña desde el panel, agrega ambos campos opcionales `password` y `confirmPassword` con el mismo valor. Debe tener al menos ocho caracteres y no superar 72 bytes UTF-8; el backend la almacena con bcrypt. Esta operación solo está disponible con JWT de administrador.
+
+```json
+{
+  "name": "Usuario actualizado",
+  "email": "usuario.admin.pruebas@example.com",
+  "role": "cliente",
+  "password": "NuevaClave2026!",
+  "confirmPassword": "NuevaClave2026!"
+}
+```
 
 ### Inactivar usuario (baja lógica)
 

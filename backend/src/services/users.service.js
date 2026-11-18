@@ -3,6 +3,7 @@ const pool = require('../config/db');
 const AppError = require('../utils/AppError');
 const { publicUser } = require('./auth.service');
 const env = require('../config/env');
+const { validatePassword } = require('../utils/password-policy');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,9 +44,7 @@ async function createUser(data) {
     if (fields.role === 'admin' && data.adminPassword !== env.adminCreationPassword) {
         throw new AppError('La contraseña de autorización admin es incorrecta', 403);
     }
-    if (typeof data.password !== 'string' || data.password.length < 8) {
-        throw new AppError('La contraseña debe tener mínimo 8 caracteres', 400);
-    }
+    validatePassword(data.password);
     const hash = await bcrypt.hash(data.password, 12);
     try {
         const [result] = await pool.execute(
@@ -62,17 +61,32 @@ async function createUser(data) {
 
 async function updateUser(id, data) {
     const fields = validateUserFields(data);
+    const passwordChangeRequested = Object.hasOwn(data, 'password') || Object.hasOwn(data, 'confirmPassword');
+    let passwordHash;
+    if (passwordChangeRequested) {
+        validatePassword(data.password, 'La nueva contraseña');
+        if (data.password !== data.confirmPassword) {
+            throw new AppError('Las contraseñas no coinciden', 400);
+        }
+    }
     const connection = await pool.getConnection();
     try {
         await connection.beginTransaction();
         const [users] = await connection.execute(
-            `SELECT u.id_usuario AS id, u.estado_usuario AS status, r.nombre_rol AS role
+            `SELECT u.id_usuario AS id, u.estado_usuario AS status, u.contraseña_hash AS password_hash,
+                    r.nombre_rol AS role
              FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
              WHERE u.id_usuario = ? FOR UPDATE`,
             [id]
         );
         const target = users[0];
         if (!target) throw new AppError('Usuario no encontrado', 404);
+        if (passwordChangeRequested) {
+            if (await bcrypt.compare(data.password, target.password_hash)) {
+                throw new AppError('La nueva contraseña debe ser diferente a la actual', 400);
+            }
+            passwordHash = await bcrypt.hash(data.password, 12);
+        }
         if (fields.role === 'admin' && target.role !== 'admin' && data.adminPassword !== env.adminCreationPassword) {
             throw new AppError('La contraseña de autorización admin es incorrecta', 403);
         }
@@ -87,8 +101,15 @@ async function updateUser(id, data) {
         }
         await connection.execute(
             `UPDATE usuario SET nombre_usuario = ?, correo_usuario = ?, id_rol = (SELECT id_rol FROM rol WHERE nombre_rol = ?)
+             ${passwordChangeRequested ? ', contraseña_hash = ?' : ''}
              WHERE id_usuario = ?`,
-            [fields.name, fields.email, fields.role, id]
+            [
+                fields.name,
+                fields.email,
+                fields.role,
+                ...(passwordChangeRequested ? [passwordHash] : []),
+                id
+            ]
         );
         await connection.commit();
     } catch (error) {

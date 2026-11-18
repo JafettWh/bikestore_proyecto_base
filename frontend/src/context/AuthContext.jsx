@@ -7,6 +7,13 @@ function storedToken() {
   return localStorage.getItem("bikestore_token");
 }
 
+function clearStoredCarts() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("bikestore_cart")) localStorage.removeItem(key);
+  }
+  window.dispatchEvent(new Event("bikestore:cart-clear"));
+}
+
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(storedToken);
   const [currentUser, setCurrentUser] = useState(null);
@@ -28,6 +35,7 @@ export const AuthProvider = ({ children }) => {
         if (error.status === 401) {
           localStorage.removeItem("bikestore_token");
           localStorage.removeItem("bikestore_auth_user");
+          clearStoredCarts();
           setToken(null);
         } else {
           setAuthError(error.message);
@@ -77,6 +85,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    clearStoredCarts();
     localStorage.removeItem("bikestore_token");
     setToken(null);
     setCurrentUser(null);

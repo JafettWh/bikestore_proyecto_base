@@ -31,11 +31,12 @@
 
 * El administrador debe poder seleccionar un usuario y ver un formulario con sus datos actuales.
 * El administrador debe poder modificar el nombre, el correo electrónico y el rol (Cliente o Administrador).
-* La edición no incluye el estado de la cuenta (HU17) ni la contraseña, que el usuario recupera por su cuenta (HU05).
+* La edición no incluye el estado de la cuenta (HU17). Un administrador puede restablecer la contraseña desde el panel, sin conocer la contraseña actual del usuario; el usuario también puede cambiarla desde su perfil verificando su contraseña actual.
 
 **Validación y guardado** *(RNF-06, RNF-10; CU-16 pasos 6-7)*
 
 * El sistema debe validar que los campos estén completos, que el correo tenga un formato válido y que no pertenezca a otro usuario.
+* Si el administrador define una nueva contraseña, debe confirmarla; esta debe tener al menos 8 caracteres, respetar el límite de bcrypt y guardarse con hash bcrypt.
 * Si los cambios son válidos, el sistema debe guardarlos en la base de datos, actualizar el listado y mostrar una confirmación comprensible.
 
 **Regla del administrador activo** *(CU-16 comentarios)*

@@ -15,6 +15,12 @@ function readCart(key) {
   }
 }
 
+function writeCart(key, items) {
+  if (!key) return;
+  if (items.length) localStorage.setItem(key, JSON.stringify(items));
+  else localStorage.removeItem(key);
+}
+
 function cartKeyFor(user) {
   return user?.role === "cliente" ? `bikestore_cart_user_${user.id}` : "bikestore_cart";
 }
@@ -43,6 +49,16 @@ export const CartProvider = ({ children }) => {
   const [storageKey, setStorageKey] = useState("bikestore_cart");
 
   useEffect(() => {
+    const handleCartClear = () => {
+      setItems([]);
+      setCartError("");
+      setStorageKey("");
+    };
+    window.addEventListener("bikestore:cart-clear", handleCartClear);
+    return () => window.removeEventListener("bikestore:cart-clear", handleCartClear);
+  }, []);
+
+  useEffect(() => {
     if (!authReady) return;
     if (currentUser?.role === "admin") {
       setItems([]);
@@ -56,7 +72,7 @@ export const CartProvider = ({ children }) => {
       const guestItems = readCart("bikestore_cart");
       const mergedItems = mergeCartItems(savedItems, guestItems);
       localStorage.removeItem("bikestore_cart");
-      localStorage.setItem(userCartKey, JSON.stringify(mergedItems));
+      writeCart(userCartKey, mergedItems);
       setItems(mergedItems);
       setCartError("");
     } else {
@@ -66,13 +82,25 @@ export const CartProvider = ({ children }) => {
   }, [authReady, currentUser?.id, currentUser?.role]);
 
   useEffect(() => {
-    if (authReady && storageKey) localStorage.setItem(storageKey, JSON.stringify(items));
+    if (authReady) writeCart(storageKey, items);
   }, [items, storageKey, authReady]);
 
-  const syncCart = async () => {
-    const key = cartKeyFor(currentUser);
+  const syncCart = async (user = currentUser) => {
+    if (user?.role === "admin") {
+      setItems([]);
+      setStorageKey("");
+      return;
+    }
+    const key = cartKeyFor(user);
+    if (user?.role === "cliente") {
+      const mergedItems = mergeCartItems(readCart(key), readCart("bikestore_cart"));
+      localStorage.removeItem("bikestore_cart");
+      writeCart(key, mergedItems);
+      setItems(mergedItems);
+    } else {
+      setItems(readCart(key));
+    }
     setStorageKey(key);
-    setItems(readCart(key));
   };
 
   const addItem = async (product, quantity = 1, selectedSize) => {
@@ -125,6 +153,7 @@ export const CartProvider = ({ children }) => {
 
   const clearCart = () => {
     if (storageKey) localStorage.removeItem(storageKey);
+    localStorage.removeItem("bikestore_cart");
     setItems([]);
   };
   const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);

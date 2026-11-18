@@ -202,7 +202,7 @@ FROM (
   SELECT 'Accesorios', 'Protección', 'Casco de ciclismo con sistema MIPS',
     'Casco liviano con ventilación optimizada y protección MIPS.',
     JSON_OBJECT('proteccion', 'MIPS'),
-    620000, 10, '/assets/products/img-018.jpg', 'Seguridad'
+    620000, 10, '/assets/products/img-039.jpg', 'Seguridad'
 ) seed
 JOIN seccion s ON s.nombre_seccion = seed.section_name
 JOIN categoria c ON c.id_seccion = s.id_seccion AND c.nombre_categoria = seed.category_name

@@ -12,6 +12,10 @@ export const Header = ({ currentPage, onNavigate, onOpenSearch, }) => {
         onNavigate(page);
         setMobileMenuOpen(false);
     };
+    const handleLogout = () => {
+        logout();
+        handleNav("home");
+    };
     return (<header className="header-header-1">
       {/* Barra de Navegación Principal */}
       <div className="header-div-1">
@@ -69,7 +73,7 @@ export const Header = ({ currentPage, onNavigate, onOpenSearch, }) => {
               {currentUser ? currentUser.name.split(" ")[0] : "Cuenta"}
             </span>
           </button>
-          {currentUser && (<button type="button" onClick={logout} aria-label="Cerrar Sesión" className="header-button-10">
+          {currentUser && (<button type="button" onClick={handleLogout} aria-label="Cerrar Sesión" className="header-button-10">
               <Icon name="logout" size={20}/>
               <span className="header-span-1">Cerrar Sesión</span>
             </button>)}

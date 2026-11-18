@@ -6,6 +6,7 @@ import Button from "../components/Button";
 import Input from "../components/Input";
 import TermsModal from "../components/TermsModal";
 import { apiRequest } from "../utils/api";
+import { isPasswordLengthValid } from "../utils/passwordPolicy";
 import "../assets/styles.css";
 
 const registrationNamePattern = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
@@ -45,7 +46,7 @@ export const AuthPage = ({ mode, onNavigate, returnAfterAuth }) => {
       return;
     }
     try {
-      await refreshCart(result.token, result.user?.role);
+      await refreshCart(result.user);
     } catch (syncError) {
       setError(`Sesión iniciada, pero no se pudo transferir el carrito: ${syncError.message}`);
       return;
@@ -75,8 +76,8 @@ export const AuthPage = ({ mode, onNavigate, returnAfterAuth }) => {
       setError("El correo no puede superar 254 caracteres.");
       return;
     }
-    if (password.length < 8) {
-      setError("La contraseña debe tener mínimo 8 caracteres.");
+    if (!isPasswordLengthValid(password)) {
+      setError("La contraseña debe tener mínimo 8 caracteres y no superar 72 bytes UTF-8.");
       return;
     }
     if (password !== confirmPassword) {
@@ -140,8 +141,8 @@ export const AuthPage = ({ mode, onNavigate, returnAfterAuth }) => {
 
   const completeRecovery = async () => {
     setError("");
-    if (newPassword.length < 8) {
-      setError("La contraseña debe tener mínimo 8 caracteres.");
+    if (!isPasswordLengthValid(newPassword)) {
+      setError("La contraseña debe tener mínimo 8 caracteres y no superar 72 bytes UTF-8.");
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -230,7 +231,7 @@ export const AuthPage = ({ mode, onNavigate, returnAfterAuth }) => {
                   <h2 className="auth-h2-1">Nueva Contraseña</h2>
                   <p className="auth-p-1">Debe tener al menos 8 caracteres y ser diferente a la actual.</p>
                 </div>
-                <Input label="Nueva Contraseña" type="password" required autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+                <Input label="Nueva Contraseña" type="password" required autoComplete="new-password" maxLength={72} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
                 <Input label="Confirmar Contraseña" type="password" required autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} />
                 <Button type="button" variant="primary" size="md" fullWidth disabled={isSubmitting} onClick={completeRecovery}>
                   {isSubmitting ? "Actualizando..." : "Actualizar Contraseña"}
@@ -266,7 +267,7 @@ export const AuthPage = ({ mode, onNavigate, returnAfterAuth }) => {
             </>
           )}
           <Input label="Correo Electrónico" type="email" required autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-          <Input label="Contraseña" type="password" required minLength={isRegister ? 8 : undefined} autoComplete={isRegister ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} error={isRegister && password.length > 0 && password.length < 8 ? "Mínimo 8 caracteres." : undefined} />
+          <Input label="Contraseña" type="password" required minLength={isRegister ? 8 : undefined} maxLength={isRegister ? 72 : undefined} autoComplete={isRegister ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} error={isRegister && password.length > 0 && !isPasswordLengthValid(password) ? "Mínimo 8 caracteres y máximo 72 bytes UTF-8." : undefined} />
           {isRegister && (
             <>
               <Input label="Confirmar Contraseña" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} error={confirmPassword.length > 0 && password !== confirmPassword ? "Las contraseñas no coinciden." : undefined} />

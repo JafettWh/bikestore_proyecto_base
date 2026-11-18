@@ -7,6 +7,7 @@ const env = require('../config/env');
 const { createToken } = require('../utils/jwt');
 const AppError = require('../utils/AppError');
 const { validateFullName, validatePhone, validateDeliveryAddress } = require('../utils/customer-data');
+const { validatePassword } = require('../utils/password-policy');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUser = (row) => ({
@@ -47,12 +48,12 @@ async function findUserByEmail(email) {
 async function registerUser({ name, nombre, email, password, phone, acceptedTerms }) {
     const userName = validateFullName(name || nombre);
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    if (!normalizedEmail || typeof password !== 'string' || !password || typeof phone !== 'string' || !phone.trim()) {
+    if (!normalizedEmail || typeof phone !== 'string' || !phone.trim()) {
         throw new AppError('Nombre, correo, teléfono y contraseña son obligatorios', 400);
     }
     if (normalizedEmail.length > 254) throw new AppError('El correo no puede superar 254 caracteres', 400);
     validateEmail(normalizedEmail);
-    if (password.length < 8) throw new AppError('La contraseña debe tener mínimo 8 caracteres', 400);
+    validatePassword(password);
     const normalizedPhone = validatePhone(phone, true);
     if (acceptedTerms !== true) throw new AppError('Debes aceptar los términos y condiciones', 400);
 
@@ -98,11 +99,43 @@ async function updateOwnProfile(userId, data) {
     const phone = validatePhone(data.phone);
     const deliveryAddress = validateDeliveryAddress(data);
 
+    const passwordFields = ['currentPassword', 'newPassword', 'confirmNewPassword'];
+    const passwordChangeRequested = passwordFields.some((field) => Object.hasOwn(data, field));
+    let passwordHash;
+    if (passwordChangeRequested) {
+        if (typeof data.currentPassword !== 'string' || !data.currentPassword) {
+            throw new AppError('Ingresa tu contraseña actual para cambiarla', 400);
+        }
+        validatePassword(data.newPassword, 'La nueva contraseña');
+        if (data.newPassword !== data.confirmNewPassword) {
+            throw new AppError('Las contraseñas nuevas no coinciden', 400);
+        }
+    }
+
+    const connection = await pool.getConnection();
     try {
-        const [result] = await pool.execute(
+        await connection.beginTransaction();
+        if (passwordChangeRequested) {
+            const [users] = await connection.execute(
+                `SELECT contraseña_hash AS password_hash
+                 FROM usuario WHERE id_usuario = ? AND estado_usuario = 'active' FOR UPDATE`,
+                [userId]
+            );
+            const user = users[0];
+            if (!user) throw new AppError('Usuario no encontrado', 404);
+            if (!(await bcrypt.compare(data.currentPassword, user.password_hash))) {
+                throw new AppError('La contraseña actual es incorrecta', 401);
+            }
+            if (await bcrypt.compare(data.newPassword, user.password_hash)) {
+                throw new AppError('La nueva contraseña debe ser diferente a la actual', 400);
+            }
+            passwordHash = await bcrypt.hash(data.newPassword, 12);
+        }
+
+        const [result] = await connection.execute(
             `UPDATE usuario
              SET nombre_usuario = ?, correo_usuario = ?, telefono_usuario = ?, direccion_detallada = ?,
-                 barrio = ?, ciudad = ?, departamento = ?
+                 barrio = ?, ciudad = ?, departamento = ?${passwordChangeRequested ? ', contraseña_hash = ?' : ''}
              WHERE id_usuario = ? AND estado_usuario = 'active'`,
             [
                 name,
@@ -112,13 +145,18 @@ async function updateOwnProfile(userId, data) {
                 deliveryAddress.neighborhood || null,
                 deliveryAddress.city || null,
                 deliveryAddress.department || null,
+                ...(passwordChangeRequested ? [passwordHash] : []),
                 userId
             ]
         );
         if (!result.affectedRows) throw new AppError('Usuario no encontrado', 404);
+        await connection.commit();
     } catch (error) {
+        await connection.rollback();
         if (error.code === 'ER_DUP_ENTRY') throw new AppError('El correo ya está registrado', 409);
         throw error;
+    } finally {
+        connection.release();
     }
     return publicUser(await findUserById(userId));
 }
@@ -266,9 +304,8 @@ async function verifyRecoveryCode({ email, code }) {
 }
 
 async function resetPassword({ resetToken, password }) {
-    if (!resetToken || typeof password !== 'string' || password.length < 8) {
-        throw new AppError('La nueva contraseña debe tener al menos 8 caracteres', 400);
-    }
+    if (!resetToken) throw new AppError('La verificación expiró. Solicita un nuevo código.', 400);
+    validatePassword(password, 'La nueva contraseña');
     let claims;
     try {
         claims = jwt.verify(resetToken, env.jwt.secret);

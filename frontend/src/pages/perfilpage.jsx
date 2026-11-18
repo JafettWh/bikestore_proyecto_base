@@ -7,6 +7,7 @@ import Input from "../components/Input";
 import Badge from "../components/Badge";
 import OrderDetailsModal from "../components/OrderDetailsModal";
 import { colombiaLocations } from "../utils/colombiaLocations";
+import { isPasswordLengthValid } from "../utils/passwordPolicy";
 import "../assets/styles.css";
 
 export const PerfilPage = ({ onNavigate, orders = [] }) => {
@@ -28,6 +29,9 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   // Carga inicial de datos del cliente actual
   useEffect(() => {
@@ -60,6 +64,9 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
       setNeighborhood(currentUser.neighborhood || "");
     }
     setErrorMessage("");
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
     setIsEditing(false);
   };
 
@@ -104,6 +111,21 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
       setErrorMessage("El barrio o las indicaciones contienen caracteres no permitidos.");
       return;
     }
+    const passwordChangeRequested = currentPassword || newPassword || confirmNewPassword;
+    if (passwordChangeRequested) {
+      if (!currentPassword) {
+        setErrorMessage("Ingresa tu contraseña actual para cambiarla.");
+        return;
+      }
+      if (!isPasswordLengthValid(newPassword)) {
+        setErrorMessage("La nueva contraseña debe tener mínimo 8 caracteres y no superar 72 bytes UTF-8.");
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setErrorMessage("Las contraseñas nuevas no coinciden.");
+        return;
+      }
+    }
 
     const updatedData = {
       name: name.trim(),
@@ -113,6 +135,7 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
       city,
       address: address.trim(),
       neighborhood: neighborhood.trim(),
+      ...(passwordChangeRequested ? { currentPassword, newPassword, confirmNewPassword } : {}),
     };
 
     const result = await updateProfile(updatedData);
@@ -122,6 +145,9 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
     }
 
     setSaveSuccess(true);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
     setIsEditing(false);
     setTimeout(() => {
       setSaveSuccess(false);
@@ -281,6 +307,26 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
             </div>
 
             <div className="perfil-divider" />
+
+            {isEditing && (
+              <>
+                <div className="perfil-card-header">
+                  <div className="flex items-center gap-2">
+                    <Icon name="lock" size={18} />
+                    <h3 className="perfil-section-title">Cambiar Contraseña</h3>
+                  </div>
+                </div>
+                <p className="perfil-side-text">
+                  Para proteger tu cuenta, confirma tu contraseña actual. La nueva debe tener al menos 8 caracteres y no superar 72 bytes UTF-8.
+                </p>
+                <div className="perfil-fields-grid">
+                  <Input label="Contraseña Actual" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                  <Input label="Nueva Contraseña" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <Input label="Confirmar Nueva Contraseña" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
+                </div>
+                <div className="perfil-divider" />
+              </>
+            )}
 
             {/* SECCIÓN 2: DIRECCIÓN Y DESPACHOS */}
             <div className="perfil-card-header">

@@ -77,7 +77,9 @@ El pago es simulado: no se almacenan números de tarjeta ni CVV. Las rutas admin
 
 ## Modelo y trazabilidad documental
 
-El esquema implementa usuarios/roles, secciones/categorías, productos, imágenes/tallas, pedidos/detalles y pagos. Los carritos viven en `localStorage` (separados por cuenta) y no reservan existencias; el checkout recibe cantidades, bloquea filas de productos, valida precios/tallas/stock y crea pedido, pago y descuento de stock en una sola transacción. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
+El esquema implementa usuarios/roles, secciones/categorías, productos, imágenes/tallas, pedidos/detalles y pagos. Los carritos viven en `localStorage` (separados por cuenta) y no reservan existencias; el checkout recibe cantidades, bloquea filas de productos, valida precios/tallas/stock y crea pedido, pago y descuento de stock en una sola transacción. Tras una compra exitosa se vacía el carrito local; al cerrar sesión se eliminan los carritos locales para evitar compartirlos entre sesiones. No existe una tabla ni sesión de carrito en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
+
+Las contraseñas nuevas requieren al menos 8 caracteres y no pueden superar 72 bytes UTF-8 (límite de bcrypt). El usuario puede cambiarlas desde su perfil tras verificar la contraseña actual; un administrador también puede restablecerlas desde el panel de edición de usuarios. En ambos flujos se almacenan con bcrypt.
 
 | Flujo e historias según los archivos HU | CU / RF | Datos y API | Superficie React |
 |---|---|---|---|
