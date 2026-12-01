@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Usuario registrado de BikeStore | iniciar sesión con mi correo electrónico y contraseña | acceder a las funcionalidades que corresponden a mi rol |
 
+**Estado:** Implementada. El inicio de sesión valida credenciales y estado de cuenta, genera JWT y redirige según el rol. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -33,6 +35,13 @@
 
 * Con credenciales válidas, el sistema debe generar un token JWT y redirigir al usuario a la interfaz correspondiente a su rol.
 * Si el usuario llegó al inicio de sesión desde "Finalizar compra", el sistema debe llevarlo de regreso al proceso de compra al autenticarse.
+
+#### Implementación y trazabilidad técnica
+
+* **Formulario:** [AuthPage.jsx](../../frontend/src/pages/AuthPage.jsx) permite inicio de sesión y mostrar u ocultar la contraseña.
+* **Sesión frontend:** [AuthContext.jsx](../../frontend/src/context/AuthContext.jsx) guarda el JWT, consulta `/auth/me` y expone el usuario autenticado.
+* **Ruta:** [auth.routes.js](../../backend/src/routes/auth.routes.js) expone login y consulta del usuario autenticado.
+* **Backend:** [auth.service.js](../../backend/src/services/auth.service.js) valida estado, credenciales con bcrypt y genera JWT; [auth.middleware.js](../../backend/src/middlewares/auth.middleware.js) verifica token y cuenta activa.
 
 #### Escenarios Gherkin
 
@@ -76,16 +85,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de inicio de sesión implementado
-* [ ] Campo de contraseña con opción de mostrar u ocultar
-* [ ] Validación de campos vacíos y de formato
-* [ ] Validación de credenciales contra la base de datos usando bcrypt
-* [ ] Verificación del estado de la cuenta (activa o inactiva)
-* [ ] Generación de token JWT al iniciar sesión
-* [ ] Redirección a la interfaz correspondiente al rol
-* [ ] Retorno al proceso de compra cuando el inicio de sesión se solicitó desde "Finalizar compra"
-* [ ] Mensajes de error claros para cada caso
-* [ ] Endpoint de autenticación implementado
+* [x] Formulario de inicio de sesión implementado
+* [x] Campo de contraseña con opción de mostrar u ocultar
+* [x] Validación de campos vacíos y de formato
+* [x] Validación de credenciales contra la base de datos usando bcrypt
+* [x] Verificación del estado de la cuenta (activa o inactiva)
+* [x] Generación de token JWT al iniciar sesión
+* [x] Redirección a la interfaz correspondiente al rol
+* [x] Retorno al proceso de compra cuando el inicio de sesión se solicitó desde "Finalizar compra"
+* [x] Mensajes de error claros para cada caso
+* [x] Endpoint de autenticación implementado
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

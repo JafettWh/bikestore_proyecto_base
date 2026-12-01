@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | registrar nuevos productos con su información comercial | mantener el catálogo actualizado y ponerlos a disposición de los clientes |
 
+**Estado:** Implementada. El formulario administrativo valida, carga imágenes y registra productos activos mediante una API protegida. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -38,6 +40,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y móviles (RNF-02).
+
+#### Implementación y trazabilidad técnica
+
+* **Formulario:** [ProductFormModal.jsx](../../frontend/src/components/ProductFormModal.jsx) captura datos, imágenes, tallas y existencias.
+* **Panel:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) ejecuta la operación protegida y actualiza el listado.
+* **API:** [products.routes.js](../../backend/src/routes/products.routes.js) expone `POST /api/products` protegido para administrador.
+* **Persistencia:** [products.service.js](../../backend/src/services/products.service.js) valida precio y stock, resuelve sección/categoría y registra el producto activo.
 
 #### Escenarios Gherkin
 
@@ -81,17 +90,17 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de registro con nombre, descripción, precio, categoría, imagen y existencias
-* [ ] Categoría seleccionable desde una lista definida por el sistema
-* [ ] Validación de campos obligatorios con mensaje de campos pendientes
-* [ ] Validación de precio mayor a cero y existencias enteras mayores o iguales a cero
-* [ ] Validación de formato y tamaño de la imagen
-* [ ] Producto registrado en la base de datos en estado Activo con identificador único
-* [ ] Producto visible en el catálogo público tras el registro
-* [ ] Confirmación comprensible al registrar
-* [ ] Opción de cancelar el registro
-* [ ] Endpoint protegido para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Formulario de registro con nombre, descripción, precio, categoría, imagen y existencias
+* [x] Categoría seleccionable desde una lista definida por el sistema
+* [x] Validación de campos obligatorios con mensaje de campos pendientes
+* [x] Validación de precio mayor a cero y existencias enteras mayores o iguales a cero
+* [x] Validación de formato y tamaño de la imagen
+* [x] Producto registrado en la base de datos en estado Activo con identificador único
+* [x] Producto visible en el catálogo público tras el registro
+* [x] Confirmación comprensible al registrar
+* [x] Opción de cancelar el registro
+* [x] Endpoint protegido para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | agregar productos al carrito indicando la cantidad que deseo, desde el catálogo o desde el detalle del producto | reunir los productos que quiero comprar antes de finalizar mi pedido |
 
+**Estado:** Implementada. La adición permite cantidad, talla, límite por stock y persistencia separada para visitante y cliente. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -40,6 +42,12 @@
 **Producto sin stock** *(CU-06 precondición; CU-02 flujo alterno 4.1)*
 
 * El sistema no debe permitir agregar al carrito productos sin existencias; la opción debe aparecer inhabilitada.
+
+#### Implementación y trazabilidad técnica
+
+* **Acciones:** [ProductCard.jsx](../../frontend/src/components/ProductCard.jsx) y [ProductDetailPage.jsx](../../frontend/src/pages/ProductDetailPage.jsx) ofrecen agregar al carrito cuando hay stock.
+* **Persistencia y reglas:** [CartContext.jsx](../../frontend/src/context/CartContext.jsx) suma cantidades, valida enteros y talla, limita al stock y separa el carrito por usuario.
+* **Entrada al carrito:** [App.jsx](../../frontend/src/App.jsx) integra las acciones del catálogo y detalle.
 
 #### Escenarios Gherkin
 
@@ -77,15 +85,15 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Opción de agregar al carrito disponible en el catálogo y en el detalle del producto
-* [ ] Selección de cantidad con mínimo de 1 unidad
-* [ ] Validación de cantidad inválida con mensaje de error
-* [ ] Validación de existencias y ajuste al máximo disponible
-* [ ] El valor total y la cantidad de productos del carrito se actualizan al agregar
-* [ ] Confirmación al usuario con acceso al carrito
-* [ ] Suma de cantidades cuando el producto ya está en el carrito
-* [ ] Opción inhabilitada para productos sin stock
-* [ ] Agregar al carrito funciona sin iniciar sesión
+* [x] Opción de agregar al carrito disponible en el catálogo y en el detalle del producto
+* [x] Selección de cantidad con mínimo de 1 unidad
+* [x] Validación de cantidad inválida con mensaje de error
+* [x] Validación de existencias y ajuste al máximo disponible
+* [x] El valor total y la cantidad de productos del carrito se actualizan al agregar
+* [x] Confirmación al usuario con acceso al carrito
+* [x] Suma de cantidades cuando el producto ya está en el carrito
+* [x] Opción inhabilitada para productos sin stock
+* [x] Agregar al carrito funciona sin iniciar sesión
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

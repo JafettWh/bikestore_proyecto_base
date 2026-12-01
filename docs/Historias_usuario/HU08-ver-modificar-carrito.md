@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar mi carrito y modificar las cantidades o eliminar productos | tener claro qué voy a comprar y cuánto voy a pagar antes de finalizar el pedido |
 
+**Estado:** Implementada. El carrito recalcula cantidades y totales, valida stock y conserva persistencia local. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -42,6 +44,12 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01), adaptarse a computadores, tabletas y móviles (RNF-02) y mostrar mensajes y confirmaciones comprensibles (RNF-10).
+
+#### Implementación y trazabilidad técnica
+
+* **Vista:** [CartPage.jsx](../../frontend/src/pages/CartPage.jsx) muestra productos, cantidades, eliminaciones y resumen.
+* **Estado:** [CartContext.jsx](../../frontend/src/context/CartContext.jsx) controla actualización, eliminación, subtotal, envío, IVA mostrado y persistencia.
+* **Navegación:** [App.jsx](../../frontend/src/App.jsx) permite continuar al catálogo o al proceso de compra.
 
 #### Escenarios Gherkin
 
@@ -91,16 +99,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Vista del carrito implementada con imagen, nombre, precio unitario, cantidad, stock disponible y valor parcial por producto
-* [ ] Valor total visible y actualizado en cada cambio
-* [ ] Control para aumentar y disminuir cantidades con mínimo de 1 unidad
-* [ ] Restricción de la cantidad al stock disponible
-* [ ] Confirmación antes de eliminar un producto o reducir su cantidad a cero
-* [ ] Cancelación de la eliminación mantiene la cantidad anterior
-* [ ] Mensaje y acceso al catálogo cuando el carrito está vacío
-* [ ] Opciones de seguir comprando y de continuar con la compra
-* [ ] Los datos del carrito se consultan con la información vigente del catálogo
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Vista del carrito implementada con imagen, nombre, precio unitario, cantidad, stock disponible y valor parcial por producto
+* [x] Valor total visible y actualizado en cada cambio
+* [x] Control para aumentar y disminuir cantidades con mínimo de 1 unidad
+* [x] Restricción de la cantidad al stock disponible
+* [x] Confirmación antes de eliminar un producto o reducir su cantidad a cero
+* [x] Cancelación de la eliminación mantiene la cantidad anterior
+* [x] Mensaje y acceso al catálogo cuando el carrito está vacío
+* [x] Opciones de seguir comprando y de continuar con la compra
+* [x] Los datos del carrito se consultan con la información vigente del catálogo
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

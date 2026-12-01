@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Visitante de BikeStore | registrarme con mi nombre, correo electrónico y contraseña | acceder de forma segura a las funcionalidades reservadas a usuarios autenticados |
 
+**Estado:** Implementada. El registro valida datos, acepta términos, impide duplicados y cifra contraseñas con bcrypt. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -40,6 +42,13 @@
 **Mensajes comprensibles** *(RNF-10)*
 
 * Los mensajes de error y confirmación deben ser claros y comprensibles para el usuario.
+
+#### Implementación y trazabilidad técnica
+
+* **Formulario:** [AuthPage.jsx](../../frontend/src/pages/AuthPage.jsx) implementa el registro, validación visual y aceptación de términos.
+* **Sesión frontend:** [AuthContext.jsx](../../frontend/src/context/AuthContext.jsx) consume el registro y mantiene el estado de autenticación.
+* **Ruta:** [auth.routes.js](../../backend/src/routes/auth.routes.js) expone `POST /api/auth/register`.
+* **Validación y cifrado:** [auth.service.js](../../backend/src/services/auth.service.js) valida correo, teléfono, contraseña y términos, verifica duplicados y usa bcrypt.
 
 #### Escenarios Gherkin
 
@@ -77,17 +86,17 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de registro implementado con nombre, correo electrónico y contraseña
-* [ ] Todos los campos son obligatorios
-* [ ] Campo de contraseña con indicación del mínimo de 8 caracteres y opción de mostrar u ocultar
-* [ ] Validación del formato del correo electrónico
-* [ ] Validación de que el correo no esté registrado previamente
-* [ ] Validación de contraseña de mínimo 8 caracteres
-* [ ] Contraseña cifrada con bcrypt antes de almacenarse
-* [ ] La cuenta se crea en estado activo
-* [ ] Mensajes de error claros para cada validación
-* [ ] El usuario es redirigido al inicio de sesión tras el registro exitoso
-* [ ] Endpoint de registro implementado y conectado a la base de datos
+* [x] Formulario de registro implementado con nombre, correo electrónico y contraseña
+* [x] Todos los campos son obligatorios
+* [x] Campo de contraseña con indicación del mínimo de 8 caracteres y opción de mostrar u ocultar
+* [x] Validación del formato del correo electrónico
+* [x] Validación de que el correo no esté registrado previamente
+* [x] Validación de contraseña de mínimo 8 caracteres
+* [x] Contraseña cifrada con bcrypt antes de almacenarse
+* [x] La cuenta se crea en estado activo
+* [x] Mensajes de error claros para cada validación
+* [x] El usuario es redirigido al inicio de sesión tras el registro exitoso
+* [x] Endpoint de registro implementado y conectado a la base de datos
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

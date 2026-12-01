@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar el listado de productos, buscarlos y filtrarlos por categoría y estado | ubicar rápidamente un producto específico para revisarlo, actualizarlo o inactivarlo |
 
+**Estado:** Implementada. El panel consulta productos gestionados con búsqueda, filtros por sección/estado y paginación local. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -40,6 +42,12 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y móviles (RNF-02).
+
+#### Implementación y trazabilidad técnica
+
+* **Listado administrativo:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) busca por nombre/categoría y filtra por sección y estado.
+* **API protegida:** [products.routes.js](../../backend/src/routes/products.routes.js) expone `GET /api/products/manage`.
+* **Servicio:** [products.service.js](../../backend/src/services/products.service.js) admite búsqueda, sección, categoría y estado sin restringir activos en el listado administrativo.
 
 #### Escenarios Gherkin
 
@@ -77,16 +85,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Listado de productos con imagen, nombre, categoría, precio, existencias y estado
-* [ ] Contador de productos mostrados sobre el total
-* [ ] Búsqueda por nombre o categoría
-* [ ] Filtro por categoría
-* [ ] Filtro por estado (Activo o Inactivo)
-* [ ] Búsqueda y filtros combinables
-* [ ] Mensaje cuando no hay resultados
-* [ ] Acceso a las acciones de actualizar e inactivar desde el listado
-* [ ] Endpoint de consulta protegido para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Listado de productos con imagen, nombre, categoría, precio, existencias y estado
+* [x] Contador de productos mostrados sobre el total
+* [x] Búsqueda por nombre o categoría
+* [x] Filtro por categoría
+* [x] Filtro por estado (Activo o Inactivo)
+* [x] Búsqueda y filtros combinables
+* [x] Mensaje cuando no hay resultados
+* [x] Acceso a las acciones de actualizar e inactivar desde el listado
+* [x] Endpoint de consulta protegido para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

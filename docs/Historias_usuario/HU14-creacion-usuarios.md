@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | crear cuentas de usuario desde el panel de administración, asignándoles un rol | dar acceso a nuevas personas con los permisos que les corresponden |
 
+**Estado:** Implementada. El formulario crea usuarios activos, valida datos y exige autorización adicional al crear administradores. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -42,6 +44,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y móviles (RNF-02).
+
+#### Implementación y trazabilidad técnica
+
+* **Formulario:** [UserFormModal.jsx](../../frontend/src/components/UserFormModal.jsx) captura datos, contraseña y rol.
+* **Sesión administrativa:** [AuthContext.jsx](../../frontend/src/context/AuthContext.jsx) expone `addUser` y refresca el listado.
+* **API protegida:** [users.routes.js](../../backend/src/routes/users.routes.js) expone `POST /api/admin/users`.
+* **Servicio:** [users.service.js](../../backend/src/services/users.service.js) valida rol/campos, cifra contraseñas y evita correos duplicados.
 
 #### Escenarios Gherkin
 
@@ -91,20 +100,20 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de creación con nombre, correo electrónico, contraseña y rol
-* [ ] Rol seleccionable entre Cliente y Administrador
-* [ ] Campo de contraseña con indicación del mínimo de 8 caracteres y opción de mostrar u ocultar
-* [ ] Validación de campos completos con mensaje de campos pendientes
-* [ ] Validación de formato del correo y de que no esté registrado
-* [ ] Validación de contraseña de mínimo 8 caracteres
-* [ ] Contraseña cifrada con bcrypt antes de almacenarse
-* [ ] Usuario registrado en estado Activo con el rol asignado
-* [ ] Listado de usuarios actualizado tras la creación
-* [ ] Confirmación comprensible al crear
-* [ ] Los datos ingresados se conservan cuando hay errores
-* [ ] Opción de cancelar sin registrar nada
-* [ ] Endpoint protegido para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Formulario de creación con nombre, correo electrónico, contraseña y rol
+* [x] Rol seleccionable entre Cliente y Administrador
+* [x] Campo de contraseña con indicación del mínimo de 8 caracteres y opción de mostrar u ocultar
+* [x] Validación de campos completos con mensaje de campos pendientes
+* [x] Validación de formato del correo y de que no esté registrado
+* [x] Validación de contraseña de mínimo 8 caracteres
+* [x] Contraseña cifrada con bcrypt antes de almacenarse
+* [x] Usuario registrado en estado Activo con el rol asignado
+* [x] Listado de usuarios actualizado tras la creación
+* [x] Confirmación comprensible al crear
+* [x] Los datos ingresados se conservan cuando hay errores
+* [x] Opción de cancelar sin registrar nada
+* [x] Endpoint protegido para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

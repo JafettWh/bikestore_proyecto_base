@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | exportar el informe del dashboard en formato Excel o PDF | analizar la información o presentarla en reuniones sin depender del sistema |
 
+**Estado:** Implementada. El panel genera Excel y PDF con filtros, logo, métricas y detalle de pedidos; la API de datos está protegida para administrador. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -43,6 +45,13 @@
 **Cancelación** *(CU-14 flujo alterno 3.1)*
 
 * Si el administrador cancela la exportación, el sistema no debe generar ningún archivo.
+
+#### Implementación y trazabilidad técnica
+
+* **Acciones:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) ofrece Excel/PDF, bloquea botones durante la generación y valida datos disponibles.
+* **Generación:** [documents.js](../../frontend/src/utils/documents.js) usa jsPDF y ExcelJS e incluye logo, periodo, métricas, gráfica y detalle.
+* **API protegida:** [dashboard.routes.js](../../backend/src/routes/dashboard.routes.js) expone `GET /api/admin/dashboard/export`.
+* **Datos:** [dashboard.service.js](../../backend/src/services/dashboard.service.js) aplica año, mes, vista y sección a las métricas y pedidos exportados.
 
 #### Escenarios Gherkin
 
@@ -92,15 +101,15 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Opciones de exportar en Excel y en PDF disponibles desde el dashboard
-* [ ] Informe con logo, periodo, fecha y hora de generación
-* [ ] Informe con ventas totales, cantidad de pedidos, valor promedio, productos más vendidos y ventas por día o mes
-* [ ] Excel con hojas de resumen, ventas por día o mes y detalle de pedidos
-* [ ] El informe respeta el periodo y la categoría filtrados
-* [ ] Aviso cuando no hay datos y no se genera archivo
-* [ ] Confirmación al iniciar la descarga y mensaje claro si falla
-* [ ] Opciones inhabilitadas mientras se genera el archivo
-* [ ] Endpoint o servicio protegido para el rol administrador
+* [x] Opciones de exportar en Excel y en PDF disponibles desde el dashboard
+* [x] Informe con logo, periodo, fecha y hora de generación
+* [x] Informe con ventas totales, cantidad de pedidos, valor promedio, productos más vendidos y ventas por día o mes
+* [x] Excel con hojas de resumen, ventas por día o mes y detalle de pedidos
+* [x] Excel y PDF respetan el periodo y la sección filtrados
+* [x] Aviso cuando no hay datos y no se genera archivo
+* [x] Confirmación al iniciar la descarga y mensaje claro si falla
+* [x] Opciones inhabilitadas mientras se genera el archivo
+* [x] Endpoint o servicio protegido para el rol administrador
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

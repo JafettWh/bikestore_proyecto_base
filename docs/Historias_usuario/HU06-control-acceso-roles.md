@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | que el sistema controle el acceso a las funcionalidades según el rol de cada usuario | evitar que personas no autorizadas accedan a funciones administrativas o a operaciones que requieren sesión |
 
+**Estado:** Implementada. El frontend protege la vista administrativa y el backend verifica JWT y rol en las rutas sensibles. Pendiente ejecutar y registrar formalmente las pruebas de autorización y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -34,6 +36,13 @@
 **Validación en el servidor** *(RNF-04)*
 
 * El control de acceso no debe depender solo de ocultar opciones en la interfaz: la API debe verificar el token y el rol en cada solicitud a una función protegida y rechazar las que no cumplan.
+
+#### Implementación y trazabilidad técnica
+
+* **Protección frontend:** [ProtectedRoute.jsx](../../frontend/src/components/ProtectedRoute.jsx) limita vistas por rol y redirige cuando no hay autorización.
+* **Navegación:** [App.jsx](../../frontend/src/App.jsx) separa las vistas públicas, de cliente y administrativas.
+* **JWT y rol:** [auth.middleware.js](../../backend/src/middlewares/auth.middleware.js) valida token, cuenta activa y permisos por rol.
+* **Rutas protegidas:** los grupos de productos administrativos, usuarios, dashboard y envíos aplican autenticación y autorización.
 
 #### Escenarios Gherkin
 
@@ -71,12 +80,12 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Middleware de autenticación que verifica el token JWT en el backend
-* [ ] Middleware de autorización por rol aplicado a las rutas administrativas
-* [ ] Rutas protegidas en el frontend según sesión y rol
-* [ ] La interfaz muestra solo las opciones del rol del usuario
-* [ ] Mensaje claro cuando el acceso es denegado
-* [ ] Redirección al inicio de sesión cuando se requiere autenticación
+* [x] Middleware de autenticación que verifica el token JWT en el backend
+* [x] Middleware de autorización por rol aplicado a las rutas administrativas
+* [x] Rutas protegidas en el frontend según sesión y rol
+* [x] La interfaz muestra solo las opciones del rol del usuario
+* [x] Mensaje claro cuando el acceso es denegado
+* [x] Redirección al inicio de sesión cuando se requiere autenticación
 * [ ] Pruebas funcionales con visitante, cliente y administrador
 * [ ] Código versionado en GitHub y revisado
 

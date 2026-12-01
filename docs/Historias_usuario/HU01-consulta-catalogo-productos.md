@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar el catálogo de productos, filtrarlos por categoría y ordenarlos por precio | encontrar fácilmente la bicicleta o el accesorio que me interesa sin necesidad de iniciar sesión |
 
+**Estado:** Implementada parcialmente. La consulta pública, los filtros compartidos, la ordenación, el catálogo vacío y la exclusión de productos inactivos están implementados en el frontend y backend. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -47,6 +49,14 @@
 * La interfaz debe ser clara y consistente, y permitir consultar, filtrar y ordenar de forma intuitiva (RNF-01).
 * La interfaz debe adaptarse a computadores, tabletas y dispositivos móviles (RNF-02).
 * La consulta del catálogo debe responder en un tiempo adecuado bajo las condiciones de carga definidas para el proyecto (RNF-03).
+
+#### Implementación y trazabilidad técnica
+
+* **Frontend:** [HomePage.jsx](../../frontend/src/pages/HomePage.jsx) carga el catálogo, separa los productos por sección y aplica filtro por sección/categoría y ordenación por precio.
+* **Tarjeta de producto:** [ProductCard.jsx](../../frontend/src/components/ProductCard.jsx) muestra imagen, nombre, precio y disponibilidad. Si `stock <= 0`, identifica el producto como "Sin Stock".
+* **Carga pública:** [App.jsx](../../frontend/src/App.jsx) consume `GET /api/products` sin token para visitantes y clientes.
+* **Ruta pública:** [products.routes.js](../../backend/src/routes/products.routes.js) expone `GET /api/products` sin autenticación.
+* **Consulta y control de estado:** [products.service.js](../../backend/src/services/products.service.js) filtra `estado_producto = 'active'` en consultas públicas y admite filtros por sección, categoría y ordenación por precio.
 
 #### Escenarios Gherkin
 
@@ -100,21 +110,45 @@
 | **Cuando** | el sistema aplica el filtro |
 | **Entonces** | muestra un mensaje indicando que no hay productos en esa categoría y ofrece restablecer los filtros |
 
+| **Escenario 9** | **Restablecimiento de filtros** |
+| --- | --- |
+| **Dado que** | el usuario aplicó una sección, categoría o ordenación que produjo un resultado vacío |
+| **Cuando** | selecciona "Restablecer Filtros" |
+| **Entonces** | se restablecen a "Todas las secciones", "Todas las categorías" y "Relevancia" y vuelve a mostrarse el catálogo disponible |
+
+| **Escenario 10** | **Producto activo sin existencias** |
+| --- | --- |
+| **Dado que** | existe un producto activo cuyo stock es cero |
+| **Cuando** | el usuario consulta el catálogo |
+| **Entonces** | el producto permanece visible, su disponibilidad se identifica como "Sin Stock" y la acción de agregar al carrito está deshabilitada |
+
+| **Escenario 11** | **Consulta con parámetros válidos en la API** |
+| --- | --- |
+| **Dado que** | existen productos activos de varias categorías |
+| **Cuando** | el cliente solicita `GET /api/products` sin autenticación |
+| **Entonces** | recibe una respuesta exitosa con solo productos activos |
+
+| **Escenario 12** | **Ordenación por precio con valores límite** |
+| --- | --- |
+| **Dado que** | existen productos activos con precios iguales, positivos y con decimales |
+| **Cuando** | se selecciona la ordenación ascendente o descendente |
+| **Entonces** | el sistema conserva todos los productos y los coloca en el orden numérico correcto sin modificar el filtro aplicado |
+
 #### Definition of Done (DoD)
 
-* [ ] Interfaz del catálogo implementada
-* [ ] Cada producto muestra imagen, nombre, precio y disponibilidad
-* [ ] La disponibilidad se muestra en unidades en stock o "Sin Stock"
-* [ ] El catálogo es accesible sin iniciar sesión
-* [ ] Filtro por categoría implementado
-* [ ] Ordenación por precio ascendente y descendente implementada
-* [ ] El filtro y la ordenación están disponibles en todas las secciones del catálogo
-* [ ] El filtro y la ordenación funcionan de forma combinada
-* [ ] Mensaje y opción para restablecer filtros cuando no hay resultados
-* [ ] Los productos inactivos no se muestran en el catálogo
-* [ ] Se muestra el mensaje "No hay productos disponibles por el momento" cuando no hay productos activos o la consulta falla
-* [ ] API de consulta de productos implementada y conectada a la base de datos
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Interfaz del catálogo implementada
+* [x] Cada producto muestra imagen, nombre, precio y disponibilidad
+* [x] La disponibilidad se muestra en unidades en stock o "Sin Stock"
+* [x] El catálogo es accesible sin iniciar sesión
+* [x] Filtro por sección y categoría implementado
+* [x] Ordenación por precio ascendente y descendente implementada
+* [x] El filtro y la ordenación están disponibles en todas las secciones del catálogo
+* [x] El filtro y la ordenación funcionan de forma combinada
+* [x] Mensaje y opción para restablecer filtros cuando no hay resultados
+* [x] Los productos inactivos no se muestran en el catálogo público
+* [x] Se muestra el mensaje "No hay productos disponibles por el momento" cuando no hay productos activos o la consulta falla
+* [x] API de consulta de productos implementada y conectada a la base de datos
+* [x] La interfaz incluye reglas responsive para computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

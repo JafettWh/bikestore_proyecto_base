@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Usuario registrado de BikeStore | recuperar mi contraseña mediante un código enviado a mi correo electrónico | volver a acceder a mi cuenta cuando la he olvidado |
 
+**Estado:** Implementada parcialmente. Los tres pasos y las validaciones están integrados, pero el envío real depende de variables SMTP/Gmail configuradas en el entorno. Pendiente ejecutar y registrar las pruebas end-to-end y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -37,6 +39,12 @@
 **Mensajes comprensibles** *(RNF-10)*
 
 * Los mensajes de error y confirmación deben ser claros y comprensibles.
+
+#### Implementación y trazabilidad técnica
+
+* **Flujo frontend:** [AuthPage.jsx](../../frontend/src/pages/AuthPage.jsx) presenta solicitud, verificación y nueva contraseña.
+* **Rutas:** [auth.routes.js](../../backend/src/routes/auth.routes.js) expone solicitud, verificación y restablecimiento.
+* **Servicio:** [auth.service.js](../../backend/src/services/auth.service.js) genera códigos de seis dígitos, aplica vencimiento, intentos máximos y cifrado bcrypt.
 
 #### Escenarios Gherkin
 
@@ -86,17 +94,17 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de solicitud de recuperación implementado
-* [ ] Proceso presentado en tres pasos secuenciales
-* [ ] Validación de formato, existencia y estado de la cuenta
-* [ ] Envío del código de recuperación al correo del usuario
-* [ ] Formulario de verificación del código implementado
-* [ ] Formulario de nueva contraseña con validación de mínimo 8 caracteres
-* [ ] Validación de que la nueva contraseña sea diferente a la anterior
-* [ ] Nueva contraseña cifrada con bcrypt y actualizada en la base de datos
-* [ ] Redirección al inicio de sesión al finalizar
-* [ ] Mensajes de error claros para cada flujo alterno
-* [ ] Endpoints del proceso de recuperación implementados
+* [x] Formulario de solicitud de recuperación implementado
+* [x] Proceso presentado en tres pasos secuenciales
+* [x] Validación de formato, existencia y estado de la cuenta
+* [ ] Envío del código de recuperación al correo del usuario — pendiente de configuración SMTP/Gmail y prueba real
+* [x] Formulario de verificación del código implementado
+* [x] Formulario de nueva contraseña con validación de mínimo 8 caracteres
+* [x] Validación de que la nueva contraseña sea diferente a la anterior
+* [x] Nueva contraseña cifrada con bcrypt y actualizada en la base de datos
+* [x] Redirección al inicio de sesión al finalizar
+* [x] Mensajes de error claros para cada flujo alterno
+* [x] Endpoints del proceso de recuperación implementados
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

@@ -34,6 +34,7 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
     const gearProducts = useMemo(() => filterAndSort("Componentes"), [activeProducts, selectedCategory, selectedSection, sortOrder]);
     const accessoryProducts = useMemo(() => filterAndSort("Accesorios"), [activeProducts, selectedCategory, selectedSection, sortOrder]);
     const hasProducts = bikeProducts.length + gearProducts.length + accessoryProducts.length > 0;
+    const hasActiveProducts = activeProducts.length > 0;
     return (<main className="home-main-1">
       {/* Hero Principal */}
       <HeroBanner onExploreCatalog={() => {
@@ -123,7 +124,9 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
 
         {!hasProducts && <div className="home-div-8">
           <Icon name="bike" size={40} className="home-icon-1"/>
-          <h3 className="home-h3-1">{error ? "No hay productos disponibles por el momento" : "No se encontraron productos"}</h3>
+          <h3 className="home-h3-1">{!hasActiveProducts || error
+            ? "No hay productos disponibles por el momento"
+            : "No se encontraron productos"}</h3>
           <Button variant="outline" size="sm" className="home-button-4" onClick={() => {
             setSelectedSection("Todas");
             setSelectedCategory("Todas");

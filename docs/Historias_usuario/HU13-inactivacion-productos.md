@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | inactivar un producto registrando el motivo | retirarlo del catálogo público sin eliminarlo y dejar constancia de la razón |
 
+**Estado:** Implementada. La operación requiere motivo, confirma antes de cambiar estado y excluye productos inactivos del catálogo público. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -39,6 +41,13 @@
 **Cancelación** *(CU-12 flujo alterno 3.1 y 4.2)*
 
 * Si el administrador cancela, el sistema debe cerrar el aviso sin realizar cambios.
+
+#### Implementación y trazabilidad técnica
+
+* **Confirmación:** [ProductDeactivateModal.jsx](../../frontend/src/components/ProductDeactivateModal.jsx) exige motivo y permite cancelar.
+* **Panel:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) ejecuta la inactivación y actualiza el listado.
+* **API protegida:** [products.routes.js](../../backend/src/routes/products.routes.js) expone `PATCH /api/products/:id/deactivate`.
+* **Servicio:** [products.service.js](../../backend/src/services/products.service.js) guarda el motivo y cambia el estado, sin eliminar el registro.
 
 #### Escenarios Gherkin
 
@@ -76,15 +85,15 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Opción de inactivar disponible solo para productos activos
-* [ ] Ventana de confirmación con motivo obligatorio
-* [ ] Validación de motivo no vacío con mensaje
-* [ ] Motivo guardado en la base de datos junto con el estado Inactivo
-* [ ] Producto retirado del catálogo público, del detalle y de la búsqueda
-* [ ] El producto y su información no se eliminan
-* [ ] Confirmación comprensible al inactivar
-* [ ] Opción de cancelar sin cambios
-* [ ] Endpoint protegido para el rol administrador
+* [x] Opción de inactivar disponible solo para productos activos
+* [x] Ventana de confirmación con motivo obligatorio
+* [x] Validación de motivo no vacío con mensaje
+* [x] Motivo guardado en la base de datos junto con el estado Inactivo
+* [x] Producto retirado del catálogo público, del detalle y de la búsqueda
+* [x] El producto y su información no se eliminan
+* [x] Confirmación comprensible al inactivar
+* [x] Opción de cancelar sin cambios
+* [x] Endpoint protegido para el rol administrador
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

@@ -10,7 +10,7 @@ export const ProductCard = ({ product, onAddToCart, onViewDetail, }) => {
     return (<article className="product-card-article-1 group">
       {/* Contenedor de Imagen */}
       <button type="button" onClick={() => onViewDetail(product)} aria-label={`Ver detalles de ${product.name}`} className="product-card-button-1">
-        {product.etiqueta && (<div className="product-card-div-1">
+        {(isOutOfStock || product.etiqueta) && (<div className="product-card-div-1">
             <Badge variant={isOutOfStock ? "red" : product.etiqueta === "Oferta" ? "yellow" : "dark"}>
               {isOutOfStock ? "Sin Stock" : product.etiqueta}
             </Badge>
@@ -43,7 +43,7 @@ export const ProductCard = ({ product, onAddToCart, onViewDetail, }) => {
             </span>
             <span className="product-card-span-4 product-card-span-style-2">
               {isOutOfStock
-            ? "No disponible en bodega"
+            ? "Sin Stock"
             : `${product.stock} unidades en stock`}
             </span>
           </div>

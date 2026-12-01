@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar un tablero con las ventas totales, los productos más vendidos, la cantidad de pedidos y las alertas de la operación, y filtrarlo por fechas y categorías | conocer el desempeño de la tienda y tomar decisiones informadas para hacer crecer el negocio |
 
+**Estado:** Implementada. El dashboard calcula métricas pagadas, ranking, serie temporal y alertas según filtros de año, mes/vista y sección. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -49,6 +51,13 @@
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y móviles (RNF-02).
 * El dashboard debe responder en un tiempo adecuado (RNF-03).
+
+#### Implementación y trazabilidad técnica
+
+* **Vista:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) muestra tarjetas, ranking, gráfica y filtros.
+* **API protegida:** [dashboard.routes.js](../../backend/src/routes/dashboard.routes.js) expone las consultas administrativas.
+* **Cálculos:** [dashboard.service.js](../../backend/src/services/dashboard.service.js) consulta pedidos pagados y genera ventas, promedio, ranking y serie diaria/mensual.
+* **Componentes:** [MetricCard.jsx](../../frontend/src/components/MetricCard.jsx) presenta las tarjetas métricas.
 
 #### Escenarios Gherkin
 
@@ -98,16 +107,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Tarjetas de ventas totales, cantidad de pedidos y valor promedio por pedido
-* [ ] Ranking de productos más vendidos por unidades
-* [ ] Alerta de productos activos sin existencias
-* [ ] Gráfica de ventas por días del mes y por meses del año, con ejes rotulados
-* [ ] Filtros por fecha y por categoría que recalculan métricas, ranking y gráfica
-* [ ] Mensaje o valores en cero cuando el periodo no tiene datos
-* [ ] Solo se cuentan pedidos pagados, con una definición única de ventas totales
-* [ ] Consultas agregadas sobre pedidos y detalle de pedidos en la base de datos
-* [ ] Endpoint protegido para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Tarjetas de ventas totales, cantidad de pedidos y valor promedio por pedido
+* [x] Ranking de productos más vendidos por unidades
+* [x] Alerta de productos activos sin existencias
+* [x] Gráfica de ventas por días del mes y por meses del año, con ejes rotulados
+* [x] Filtros por fecha y por categoría que recalculan métricas, ranking y gráfica
+* [x] Mensaje o valores en cero cuando el periodo no tiene datos
+* [x] Solo se cuentan pedidos pagados, con una definición única de ventas totales
+* [x] Consultas agregadas sobre pedidos y detalle de pedidos en la base de datos
+* [x] Endpoint protegido para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 
