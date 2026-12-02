@@ -1,8 +1,7 @@
-const crypto = require('crypto');
 const pool = require('../config/db');
 const AppError = require('../utils/AppError');
 const { validateFullName, validatePhone, validateDeliveryAddress } = require('../utils/customer-data');
-const { validatePaymentPlan, validatePaymentTotal } = require('../utils/payment-plan');
+const { validatePaymentMethod } = require('../utils/payment-method');
 
 function validateCheckout(data) {
     const name = validateFullName(data.name);
@@ -12,8 +11,8 @@ function validateCheckout(data) {
     }
     const phone = validatePhone(data.phone, true);
     const deliveryAddress = validateDeliveryAddress(data, { required: true, strictCity: true });
-    const paymentPlan = validatePaymentPlan(data);
-    if (paymentPlan.payments.some((payment) => payment.method === 'card')) {
+    const { method: paymentMethod, bankName } = validatePaymentMethod(data);
+    if (paymentMethod === 'card') {
         const digits = String(data.cardNumber || '');
         if (!/^\d{13,19}$/.test(digits) || /^(\d)\1+$/.test(digits)) {
             throw new AppError('El número de la tarjeta simulada no es válido', 400);
@@ -42,16 +41,14 @@ function validateCheckout(data) {
             throw new AppError('El CVV/CVC debe contener exactamente 3 números', 400);
         }
     }
-    return { name, email, phone, ...deliveryAddress, paymentPlan };
-}
-
-function orderNumber() {
-    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    return `BS-${date}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    return { name, email, phone, ...deliveryAddress, paymentMethod, bankName };
 }
 
 async function createOrder(userId, data) {
     const checkout = validateCheckout(data);
+    if (Object.prototype.hasOwnProperty.call(data, 'payments')) {
+        throw new AppError('Selecciona un único método de pago para el pedido', 400);
+    }
     if (!Array.isArray(data.items) || !data.items.length || data.items.length > 100) {
         throw new AppError('El carrito está vacío o contiene demasiados productos', 400);
     }
@@ -59,13 +56,11 @@ async function createOrder(userId, data) {
     for (const item of data.items) {
         const productId = Number(item?.productId);
         const quantity = Number(item?.quantity);
-        const selectedSize = typeof item?.selectedSize === 'string' ? item.selectedSize.trim() : '';
         if (!Number.isInteger(productId) || productId < 1 || !Number.isInteger(quantity) || quantity < 1) {
             throw new AppError('El carrito contiene un producto o cantidad inválidos', 400);
         }
-        const key = `${productId}:${selectedSize}`;
-        const existing = requestedItems.get(key);
-        requestedItems.set(key, { productId, selectedSize, quantity: quantity + (existing?.quantity || 0) });
+        const existing = requestedItems.get(productId);
+        requestedItems.set(productId, { productId, quantity: quantity + (existing?.quantity || 0) });
     }
     const lines = [...requestedItems.values()];
     const productIds = [...new Set(lines.map((item) => item.productId))].sort((left, right) => left - right);
@@ -81,30 +76,15 @@ async function createOrder(userId, data) {
             productIds
         );
         const productById = new Map(products.map((product) => [Number(product.id), product]));
-        const [availableSizes] = await connection.execute(
-            `SELECT id_producto AS product_id, nombre_talla AS name
-             FROM talla WHERE id_producto IN (${placeholders})`,
-            productIds
-        );
-        const sizesByProduct = new Map();
-        for (const size of availableSizes) {
-            const productId = Number(size.product_id);
-            sizesByProduct.set(productId, [...(sizesByProduct.get(productId) || []), size.name]);
-        }
         const quantitiesByProduct = new Map();
         const items = lines.map((line) => {
             const product = productById.get(line.productId);
             if (!product || product.status !== 'active') {
                 throw new AppError('Uno de los productos ya no está disponible', 409);
             }
-            const sizes = sizesByProduct.get(line.productId) || [];
-            if (sizes.length && !sizes.includes(line.selectedSize)) {
-                throw new AppError(`Selecciona una talla disponible para ${product.name}`, 400);
-            }
             quantitiesByProduct.set(line.productId, (quantitiesByProduct.get(line.productId) || 0) + line.quantity);
             return {
                 product_id: line.productId,
-                selected_size: line.selectedSize,
                 quantity: line.quantity,
                 name: product.name,
                 price: product.price,
@@ -120,23 +100,19 @@ async function createOrder(userId, data) {
         }
 
         const subtotal = items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
-        const shipping = subtotal > 0 && subtotal < 300000 ? 15000 : 0;
-        const total = subtotal + shipping;
-        if (checkout.paymentPlan.hasSplitPayments) {
-            validatePaymentTotal(checkout.paymentPlan.payments, total);
-        }
-        const [result] = await connection.execute(
-                        `INSERT INTO pedido
-                         (order_number, id_usuario, estado_pedido, subtotal, shipping, total, nombre_destinatario,
-                            correo_destinatario, telefono_destinatario, dp_direccion_detallada, dp_barrio,
-                            dp_ciudad, dp_departamento, metodo_pago)
-             VALUES (?, ?, 'paid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        const total = subtotal;
+        const [users] = await connection.execute(
+            `SELECT id_usuario FROM usuario
+             WHERE id_usuario = ? AND estado_usuario = 'active' FOR UPDATE`,
+            [userId]
+        );
+        if (!users.length) throw new AppError('Usuario activo no encontrado', 404);
+        await connection.execute(
+            `UPDATE usuario
+             SET nombre_usuario = ?, correo_usuario = ?, telefono_usuario = ?, direccion_detallada = ?,
+                 barrio = ?, ciudad = ?, departamento = ?
+             WHERE id_usuario = ?`,
             [
-                orderNumber(),
-                userId,
-                subtotal,
-                shipping,
-                total,
                 checkout.name,
                 checkout.email,
                 checkout.phone,
@@ -144,15 +120,19 @@ async function createOrder(userId, data) {
                 checkout.neighborhood || null,
                 checkout.city,
                 checkout.department,
-                checkout.paymentPlan.orderMethod
+                userId
             ]
+        );
+        const [result] = await connection.execute(
+            `INSERT INTO pedido (id_usuario, estado_pedido) VALUES (?, 'paid')`,
+            [userId]
         );
         orderId = result.insertId;
         for (const item of items) {
             await connection.execute(
-                `INSERT INTO detalle_pedido (id_pedido, id_producto, nombre_producto, cantidad, precio_unitario, selected_size)
-                 VALUES (?, ?, ?, ?, ?, ?)`,
-                [orderId, item.product_id, item.name, item.quantity, item.price, item.selected_size || null]
+                `INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario)
+                 VALUES (?, ?, ?, ?)`,
+                [orderId, item.product_id, item.quantity, item.price]
             );
         }
         for (const [productId, quantity] of quantitiesByProduct) {
@@ -163,17 +143,17 @@ async function createOrder(userId, data) {
             );
             if (!result.affectedRows) throw new AppError('El stock cambió durante la compra; revisa tu carrito', 409);
         }
-        for (const payment of checkout.paymentPlan.payments) {
-            const amount = checkout.paymentPlan.hasSplitPayments ? payment.amountCents / 100 : total;
-            await connection.execute(
-                `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
-                 VALUES (?, ?, ?, ?)`,
-                [orderId, amount, payment.method, payment.bankName]
-            );
-        }
+        await connection.execute(
+            `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
+             VALUES (?, ?, ?, ?)`,
+            [orderId, total, checkout.paymentMethod, checkout.bankName]
+        );
         await connection.commit();
     } catch (error) {
         await connection.rollback();
+        if (error.code === 'ER_DUP_ENTRY') {
+            throw new AppError('El correo ya está asociado a otra cuenta', 409);
+        }
         throw error;
     } finally {
         connection.release();
@@ -183,21 +163,24 @@ async function createOrder(userId, data) {
 
 async function getOrder(id, userId) {
     const [orders] = await pool.execute(
-        `SELECT o.id_pedido AS id, o.order_number, o.id_usuario AS user_id, o.estado_pedido AS status,
+        `SELECT o.id_pedido AS id, o.id_usuario AS user_id, o.estado_pedido AS status,
             o.estado_logistico AS logistics_status,
-            o.subtotal, o.shipping, o.total, o.nombre_destinatario AS recipient_name,
-            o.correo_destinatario AS recipient_email, o.telefono_destinatario AS recipient_phone,
-            o.dp_direccion_detallada AS address, o.dp_barrio AS neighborhood,
-            o.dp_ciudad AS city, o.dp_departamento AS department, o.metodo_pago AS payment_method,
-            DATE_FORMAT(o.fecha_pedido, '%Y-%m-%dT%H:%i:%sZ') AS createdAt
-         FROM pedido o WHERE o.id_pedido = ? AND (? IS NULL OR o.id_usuario = ?)`,
+            u.nombre_usuario AS customer_name, u.correo_usuario AS customer_email,
+            u.telefono_usuario AS customer_phone, u.direccion_detallada AS address,
+            u.barrio AS neighborhood, u.ciudad AS city, u.departamento AS department,
+            DATE_FORMAT(o.fecha_pedido, '%Y-%m-%dT%H:%i:%sZ') AS created_at
+         FROM pedido o
+         JOIN usuario u ON u.id_usuario = o.id_usuario
+         WHERE o.id_pedido = ? AND (? IS NULL OR o.id_usuario = ?)`,
         [id, userId ?? null, userId ?? null]
     );
     if (!orders.length) throw new AppError('Pedido no encontrado', 404);
     const order = orders[0];
     const [items] = await pool.execute(
-        `SELECT oi.id_producto AS id, oi.nombre_producto AS name, oi.precio_unitario AS price,
-            oi.cantidad AS qty, oi.selected_size AS selectedSize, p.imagen_producto AS image
+        `SELECT oi.id_producto AS id, p.nombre_producto AS name, oi.precio_unitario AS price,
+            oi.cantidad AS qty,
+            (SELECT i.imagen_producto FROM imagen_producto i
+             WHERE i.id_producto = p.id_producto ORDER BY i.id_imagen LIMIT 1) AS image
          FROM detalle_pedido oi JOIN producto p ON p.id_producto = oi.id_producto
          WHERE oi.id_pedido = ? ORDER BY oi.id_detalle_pedido`,
         [id]
@@ -207,18 +190,25 @@ async function getOrder(id, userId) {
          FROM pago WHERE id_pedido = ? ORDER BY id_pago`,
         [id]
     );
+    const paymentTotal = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+    if (order.status === 'paid' && !payments.length) {
+        throw new AppError('El pedido pagado no tiene pagos registrados', 500);
+    }
+    const subtotal = items.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
+    const orderNumber = `BS-${order.id}`;
+    const paymentMethod = payments.length > 1 ? 'mixed' : payments[0]?.method || null;
     return {
         internalId: Number(order.id),
-        id: order.order_number,
-        orderNumber: order.order_number,
-        customerName: order.recipient_name,
-        email: order.recipient_email,
-        phone: order.recipient_phone,
+        id: Number(order.id),
+        orderNumber,
+        customerName: order.customer_name,
+        email: order.customer_email,
+        phone: order.customer_phone,
         address: order.address,
         neighborhood: order.neighborhood,
-        city: `${order.city}, ${order.department}`,
+        city: [order.city, order.department].filter(Boolean).join(', '),
         department: order.department,
-        paymentMethod: order.payment_method,
+        paymentMethod,
         payments: payments.map((payment) => ({
             method: payment.method,
             amount: Number(payment.amount),
@@ -228,17 +218,15 @@ async function getOrder(id, userId) {
             ...item,
             id: Number(item.id),
             price: Number(item.price),
-            qty: Number(item.qty),
-            selectedSize: item.selectedSize
+            qty: Number(item.qty)
         })),
-        subtotal: Number(order.subtotal),
-        shipping: Number(order.shipping),
-        total: Number(order.total),
-        tax: Math.round(Number(order.subtotal) * 0.19),
+        subtotal,
+        total: paymentTotal,
+        tax: Math.round(subtotal * 0.19),
         status: order.status === 'paid' ? 'Pagado' : 'Cancelado',
         logisticsStatus: order.logistics_status,
-        createdAt: order.createdAt,
-        date: new Date(order.createdAt).toLocaleString('es-CO')
+        createdAt: order.created_at,
+        date: new Date(order.created_at).toLocaleString('es-CO')
     };
 }
 

@@ -8,7 +8,21 @@ function readCart(key) {
   if (!saved) return [];
   try {
     const items = JSON.parse(saved);
-    return Array.isArray(items) ? items : [];
+    if (!Array.isArray(items)) return [];
+    const products = new Map();
+    for (const item of items) {
+      if (!item || item.id === undefined) continue;
+      const cartItemId = String(item.id);
+      const existing = products.get(cartItemId);
+      const quantity = Number(item.qty) + Number(existing?.qty || 0);
+      products.set(cartItemId, {
+        ...item,
+        cartItemId,
+        qty: Math.min(quantity, Number(item.stock)),
+        selectedSize: undefined,
+      });
+    }
+    return [...products.values()];
   } catch {
     localStorage.removeItem(key);
     return [];
@@ -103,7 +117,7 @@ export const CartProvider = ({ children }) => {
     setStorageKey(key);
   };
 
-  const addItem = async (product, quantity = 1, selectedSize) => {
+  const addItem = async (product, quantity = 1) => {
     if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1) {
       return { success: false, message: "La cantidad debe ser un entero mayor a cero." };
     }
@@ -111,11 +125,7 @@ export const CartProvider = ({ children }) => {
       return { success: false, message: "El producto no tiene existencias." };
     }
 
-    if (product.sizes?.length && !product.sizes.includes(selectedSize)) {
-      return { success: false, message: "Selecciona una talla disponible." };
-    }
-    const size = selectedSize || "";
-    const cartItemId = `${product.id}:${size}`;
+    const cartItemId = String(product.id);
     const existing = items.find((item) => item.cartItemId === cartItemId);
     const requestedQuantity = Number(existing?.qty || 0) + Number(quantity);
     const updatedQuantity = Math.min(requestedQuantity, Number(product.stock));
@@ -123,7 +133,7 @@ export const CartProvider = ({ children }) => {
       ...product,
       cartItemId,
       qty: updatedQuantity,
-      selectedSize: size || undefined,
+      selectedSize: undefined,
     };
     setItems((current) => existing
       ? current.map((item) => item.cartItemId === cartItemId ? cartItem : item)
@@ -157,9 +167,8 @@ export const CartProvider = ({ children }) => {
     setItems([]);
   };
   const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
-  const shipping = subtotal > 0 && subtotal < 300000 ? 15000 : 0;
   const tax = Math.round(subtotal * 0.19);
-  const total = subtotal + shipping;
+  const total = subtotal;
   const cartCount = items.reduce((sum, item) => sum + item.qty, 0);
 
   return (
@@ -172,7 +181,6 @@ export const CartProvider = ({ children }) => {
         clearCart,
         subtotal,
         tax,
-        shipping,
         total,
         cartCount,
         cartError,

@@ -41,14 +41,8 @@ const PAYMENT_METHODS = [
     { value: "cash", label: "Efectivo" },
 ];
 
-function amountToCents(value) {
-    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value).trim());
-    if (!match) return null;
-    return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0") || 0);
-}
-
 export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
-    const { items, subtotal, tax, shipping, total, clearCart } = useCart();
+    const { items, subtotal, tax, total, clearCart } = useCart();
     const { token, currentUser } = useAuth();
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -57,12 +51,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [phone, setPhone] = useState("");
     const [department, setDepartment] = useState("");
     const [city, setCity] = useState("");
-    const [paymentMode, setPaymentMode] = useState("single");
     const [paymentMethod, setPaymentMethod] = useState("card");
-    const [paymentParts, setPaymentParts] = useState([
-        { method: "pse", amount: "" },
-        { method: "card", amount: "" },
-    ]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
     // Datos simulados de tarjeta
@@ -72,9 +61,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [bankName, setBankName] = useState("");
     // Lista de ciudades dinámicas según departamento
     const availableCities = colombiaLocations[department] || [];
-    const activePaymentMethods = paymentMode === "single"
-        ? [paymentMethod]
-        : paymentParts.map((part) => part.method);
+    const activePaymentMethods = [paymentMethod];
 
     useEffect(() => {
         if (!currentUser) return;
@@ -151,18 +138,6 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             setCheckoutError("Selecciona el banco para continuar con la transferencia.");
             return;
         }
-        if (paymentMode === "split") {
-            const amounts = paymentParts.map((part) => amountToCents(part.amount));
-            const hasDuplicateMethods = new Set(paymentParts.map((part) => part.method)).size !== paymentParts.length;
-            if (paymentParts.length < 2 || hasDuplicateMethods || amounts.some((amount) => amount === null || amount < 1)) {
-                setCheckoutError("Selecciona métodos diferentes e ingresa un monto válido para cada parte.");
-                return;
-            }
-            if (amounts.reduce((sum, amount) => sum + amount, 0) !== Math.round(total * 100)) {
-                setCheckoutError("La suma de los montos debe ser igual al total del pedido.");
-                return;
-            }
-        }
         setIsProcessing(true);
         try {
             const { data: newOrder } = await apiRequest("/orders", {
@@ -176,15 +151,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                     phone,
                     department,
                     city,
-                    ...(paymentMode === "split"
-                        ? {
-                            payments: paymentParts.map((part) => ({
-                                method: part.method,
-                                amount: part.amount,
-                                bankName: part.method === "pse" ? bankName : undefined,
-                            })),
-                        }
-                        : { paymentMethod }),
+                    paymentMethod,
                     cardNumber,
                     expiry,
                     cvv,
@@ -192,7 +159,6 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                     items: items.map((item) => ({
                       productId: item.id,
                       quantity: item.qty,
-                      selectedSize: item.selectedSize,
                     })),
                 },
             });
@@ -285,103 +251,19 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
               Método de Pago
             </h2>
 
-            <div className="checkout-div-6">
-              <button type="button" aria-pressed={paymentMode === "single"} onClick={() => setPaymentMode("single")} className={`checkout-button-1 ${paymentMode === "single"
-            ? "checkout-button-2"
-            : "checkout-button-3"}`}>
-                Pagar todo con un método
-              </button>
-              <button type="button" aria-pressed={paymentMode === "split"} onClick={() => setPaymentMode("split")} className={`checkout-button-1 ${paymentMode === "split"
-            ? "checkout-button-2"
-            : "checkout-button-3"}`}>
-                Dividir entre varios métodos
-              </button>
+            <div className="checkout-payment-methods">
+              {PAYMENT_METHODS.map((method) => (
+                <button
+                  key={method.value}
+                  type="button"
+                  aria-pressed={paymentMethod === method.value}
+                  onClick={() => setPaymentMethod(method.value)}
+                  className={`checkout-button-1 ${paymentMethod === method.value ? "checkout-button-2" : "checkout-button-3"}`}
+                >
+                  {method.label}
+                </button>
+              ))}
             </div>
-
-            {paymentMode === "single" ? (
-              <div className="checkout-payment-methods">
-                {PAYMENT_METHODS.map((method) => (
-                  <button
-                    key={method.value}
-                    type="button"
-                    aria-pressed={paymentMethod === method.value}
-                    onClick={() => setPaymentMethod(method.value)}
-                    className={`checkout-button-1 ${paymentMethod === method.value ? "checkout-button-2" : "checkout-button-3"}`}
-                  >
-                    {method.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="checkout-payment-parts">
-                {paymentParts.map((part, index) => (
-                  <div key={index} className="checkout-payment-part">
-                    <div className="checkout-payment-field">
-                      <label className="checkout-label-1" htmlFor={`payment-method-${index}`}>
-                        Parte {index + 1} · Método
-                      </label>
-                      <select
-                        id={`payment-method-${index}`}
-                        required
-                        value={part.method}
-                        onChange={(event) => setPaymentParts((current) => current.map((item, itemIndex) => (
-                          itemIndex === index ? { ...item, method: event.target.value } : item
-                        )))}
-                        className="checkout-select-2"
-                      >
-                        {PAYMENT_METHODS.filter((method) => method.value === part.method
-                          || !paymentParts.some((other, otherIndex) => otherIndex !== index && other.method === method.value))
-                          .map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
-                      </select>
-                    </div>
-                    <div className="checkout-payment-field">
-                      <label className="checkout-label-1" htmlFor={`payment-amount-${index}`}>
-                        Monto de esta parte (COP)
-                      </label>
-                      <input
-                        id={`payment-amount-${index}`}
-                        type="number"
-                        inputMode="decimal"
-                        required
-                        min="0.01"
-                        max={total}
-                        step="0.01"
-                        value={part.amount}
-                        onChange={(event) => setPaymentParts((current) => current.map((item, itemIndex) => (
-                          itemIndex === index ? { ...item, amount: event.target.value } : item
-                        )))}
-                        className="checkout-input-1"
-                        aria-describedby="payment-parts-total"
-                      />
-                    </div>
-                    {paymentParts.length > 2 && (
-                      <button
-                        type="button"
-                        className="checkout-payment-remove"
-                        onClick={() => setPaymentParts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                      >
-                        Quitar parte
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <p id="payment-parts-total" className="checkout-p-3">
-                  La suma de todas las partes debe ser exactamente {formatCOP(total)}.
-                </p>
-                {paymentParts.length < PAYMENT_METHODS.length && (
-                  <button
-                    type="button"
-                    className="checkout-button-1 checkout-button-3"
-                    onClick={() => setPaymentParts((current) => {
-                      const nextMethod = PAYMENT_METHODS.find((method) => !current.some((part) => part.method === method.value));
-                      return nextMethod ? [...current, { method: nextMethod.value, amount: "" }] : current;
-                    })}
-                  >
-                    Agregar otra parte
-                  </button>
-                )}
-              </div>
-            )}
 
             {activePaymentMethods.includes("card") && (<div className="checkout-div-7">
                 <div className="checkout-div-8">
@@ -444,7 +326,6 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                   </h4>
                   <div className="checkout-div-14">
                     <span>Cantidad: {item.qty}</span>
-                    {item.selectedSize && <span> · Talla: {item.selectedSize}</span>}
                   </div>
                   <span className="checkout-span-5">
                     {formatCOP(item.price * item.qty)}
@@ -457,12 +338,6 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             <div className="checkout-div-16">
               <span className="checkout-p-3">Subtotal:</span>
               <span className="checkout-span-6">{formatCOP(subtotal)}</span>
-            </div>
-            <div className="checkout-div-16">
-              <span className="checkout-p-3">Envío a domicilio:</span>
-              <span className={`checkout-span-7 ${shipping === 0 ? "checkout-span-8" : "checkout-span-9"}`}>
-                {shipping === 0 ? "Gratis" : formatCOP(shipping)}
-              </span>
             </div>
             <div className="checkout-div-16">
               <span className="checkout-p-3">Impuestos (19% IVA):</span>

@@ -106,13 +106,12 @@ export default function OrderDetailsModal({ order, onClose }) {
             <h3>Productos</h3>
             <div className="order-modal-items">
               {lines.map((item, index) => (
-                <article key={`${item.id}-${item.selectedSize || ""}-${index}`} className="order-modal-item">
+                <article key={`${item.id}-${index}`} className="order-modal-item">
                   {item.image && <img src={item.image} alt="" />}
                   <div className="order-modal-item-copy">
                     <b>{item.name}</b>
                     <span>
                       {item.qty} un. × {formatCOP(item.price)}
-                      {item.selectedSize ? ` · Talla ${item.selectedSize}` : ""}
                     </span>
                   </div>
                   <strong>{formatCOP(item.price * item.qty)}</strong>
@@ -121,7 +120,6 @@ export default function OrderDetailsModal({ order, onClose }) {
             </div>
             <div className="order-modal-totals">
               <div><span>Subtotal</span><strong>{formatCOP(order.subtotal || 0)}</strong></div>
-              <div><span>Envío</span><strong>{formatCOP(order.shipping || 0)}</strong></div>
               <div className="order-modal-total"><span>Total pagado</span><strong>{formatCOP(order.total || 0)}</strong></div>
             </div>
           </section>

@@ -48,7 +48,7 @@
 #### Implementación y trazabilidad técnica
 
 * **Vista:** [CartPage.jsx](../../frontend/src/pages/CartPage.jsx) muestra productos, cantidades, eliminaciones y resumen.
-* **Estado:** [CartContext.jsx](../../frontend/src/context/CartContext.jsx) controla actualización, eliminación, subtotal, envío, IVA mostrado y persistencia.
+* **Estado:** [CartContext.jsx](../../frontend/src/context/CartContext.jsx) controla actualización, eliminación, subtotal, IVA incluido y persistencia.
 * **Navegación:** [App.jsx](../../frontend/src/App.jsx) permite continuar al catálogo o al proceso de compra.
 
 #### Escenarios Gherkin

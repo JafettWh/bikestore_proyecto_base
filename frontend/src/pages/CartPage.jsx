@@ -6,7 +6,7 @@ import Button from "../components/Button";
 import { asset } from "../config/env";
 import "../assets/styles.css";
 export const CartPage = ({ onNavigate }) => {
-    const { items, updateQty, removeItem, subtotal, tax, shipping, total } = useCart();
+    const { items, updateQty, removeItem, subtotal, tax, total } = useCart();
     const [itemToDelete, setItemToDelete] = useState(null);
     const handleDecrease = (cartItemId, currentQty, name) => {
         if (currentQty <= 1) {
@@ -66,7 +66,7 @@ export const CartPage = ({ onNavigate }) => {
                         {item.name}
                       </h3>
                       <div className="cart-div-9">
-                        {item.selectedSize && <span>Talla: <strong>{item.selectedSize}</strong></span>}
+                        {item.sizes?.length > 0 && <span>Tallas: <strong>{item.sizes.join(", ")}</strong></span>}
                         <span>· Existencias disponibles: <strong>{item.stock}</strong></span>
                       </div>
                       <span className="cart-span-3">
@@ -119,13 +119,6 @@ export const CartPage = ({ onNavigate }) => {
               <div className="cart-div-15">
                 <span className="cart-span-6">Subtotal productos:</span>
                 <span className="cart-span-7">{formatCOP(subtotal)}</span>
-              </div>
-
-              <div className="cart-div-15">
-                <span className="cart-span-6">Envío a domicilio:</span>
-                <span className={`cart-span-8 ${shipping === 0 ? "cart-span-9" : "cart-span-10"}`}>
-                  {shipping === 0 ? "Gratis (Aplica beneficio)" : formatCOP(shipping)}
-                </span>
               </div>
 
               <div className="cart-div-15">

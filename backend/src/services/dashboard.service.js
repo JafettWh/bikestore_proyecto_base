@@ -43,7 +43,7 @@ async function getDashboard(query = {}) {
         JOIN detalle_pedido oi ON oi.id_pedido = o.id_pedido
         JOIN producto p ON p.id_producto = oi.id_producto
         JOIN categoria c ON c.id_categoria = p.id_categoria
-        JOIN seccion s ON s.id_seccion = p.id_seccion`;
+        JOIN seccion s ON s.id_seccion = c.id_seccion`;
 
     const [[totals], [topProducts], [series], [alerts]] = await Promise.all([
         pool.execute(
@@ -53,10 +53,10 @@ async function getDashboard(query = {}) {
             filter.params
         ),
         pool.execute(
-                `SELECT oi.id_producto AS id, oi.nombre_producto AS name,
+                `SELECT oi.id_producto AS id, p.nombre_producto AS name,
                     SUM(oi.cantidad) AS quantity, SUM(oi.cantidad * oi.precio_unitario) AS sales
              ${joins} WHERE ${filter.where}
-                 GROUP BY oi.id_producto, oi.nombre_producto
+                 GROUP BY oi.id_producto, p.nombre_producto
              ORDER BY quantity DESC, sales DESC LIMIT 5`,
             filter.params
         ),
@@ -107,18 +107,19 @@ async function getExportData(query = {}) {
     const dashboard = await getDashboard(query);
     const filter = filterFor(dashboard.period, dashboard.section === 'Todas' ? '' : dashboard.section);
     const [rows] = await pool.execute(
-        `SELECT o.order_number AS orderNumber, o.fecha_pedido AS createdAt,
-            o.nombre_destinatario AS customerName, o.correo_destinatario AS email,
-            oi.nombre_producto AS productName, oi.cantidad AS quantity,
+        `SELECT CONCAT('BS-', o.id_pedido) AS orderNumber, o.fecha_pedido AS createdAt,
+            u.nombre_usuario AS customerName, u.correo_usuario AS email,
+            p.nombre_producto AS productName, oi.cantidad AS quantity,
             oi.precio_unitario AS unitPrice, s.nombre_seccion AS section,
             c.nombre_categoria AS category
          FROM pedido o
+         JOIN usuario u ON u.id_usuario = o.id_usuario
          JOIN detalle_pedido oi ON oi.id_pedido = o.id_pedido
          JOIN producto p ON p.id_producto = oi.id_producto
          JOIN categoria c ON c.id_categoria = p.id_categoria
-         JOIN seccion s ON s.id_seccion = p.id_seccion
+         JOIN seccion s ON s.id_seccion = c.id_seccion
          WHERE ${filter.where}
-         ORDER BY o.fecha_pedido DESC, o.order_number`,
+         ORDER BY o.fecha_pedido DESC, o.id_pedido DESC`,
         filter.params
     );
     return { ...dashboard, orderDetails: rows };

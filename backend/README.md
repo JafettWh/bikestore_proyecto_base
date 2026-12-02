@@ -16,7 +16,7 @@ Desde la raíz del repositorio importa el esquema:
 mysql -u root -p < sql\bikestore.sql
 ```
 
-Si ya importaste el esquema anterior y conservas datos, ejecuta las migraciones pendientes en orden; para una base con el esquema hasta logística, ejecuta al final `sql/migrations/2026-11-29-support-split-payments.sql` para permitir varios pagos por pedido. Esta migración se ejecuta una sola vez. No ejecutes migraciones históricas sobre una base creada con el SQL actual.
+Si ya importaste un esquema anterior y conservas datos, haz primero una copia de seguridad y aplica solo las migraciones pendientes que correspondan a su versión. En el esquema previo con nombres en español y estado logístico: ejecuta `2026-11-29-support-split-payments.sql` si aún no está aplicada; ejecuta `2026-12-02-normalize-product-category-relation.sql` solo si `producto` todavía tiene una FK directa a `seccion`; y luego ejecuta `2026-12-02-align-schema-to-model.sql`. Cada migración se ejecuta una sola vez. La última conserva pedidos, líneas y pagos, copia las imágenes y tallas a sus tablas modeladas, y elimina atributos fuera del modelo; los datos históricos de entrega se reducen al perfil del usuario. No ejecutes migraciones históricas sobre una base creada con el SQL actual.
 
 Configura el backend:
 
@@ -77,17 +77,17 @@ El pago es simulado: no se almacenan números de tarjeta ni CVV. Las rutas admin
 
 ## Modelo y trazabilidad documental
 
-El esquema implementa usuarios/roles, secciones/categorías, productos, imágenes/tallas, pedidos/detalles y pagos. La relación `pedido`–`pago` es 1:N: el checkout permite un único método o entre dos y tres métodos distintos, y valida dentro de la transacción que la suma de los pagos parciales coincida con el total calculado por el servidor. También puede pagarse el pedido completo por tarjeta, transferencia PSE o efectivo simulado. Los carritos viven en `localStorage` (separados por cuenta) y no reservan existencias; el checkout recibe cantidades, bloquea filas de productos, valida precios/tallas/stock y crea pedido, pagos y descuento de stock en una sola transacción. Tras una compra exitosa se vacía el carrito local; al cerrar sesión se eliminan los carritos locales para evitar compartirlos entre sesiones. No existe una tabla ni sesión de carrito en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
+El esquema implementa las diez tablas del ER: `usuario`, `rol`, `seccion`, `categoria`, `producto`, `imagen_producto`, `talla_producto`, `pedido`, `detalle_pedido` y `pago`. Las imágenes y tallas son valores relacionados con el producto, no columnas repetidas en `producto`. Cada compra nueva usa un solo método de pago simulado; los métodos admitidos son tarjeta, PSE y efectivo. El checkout recibe productos y cantidades, bloquea filas, valida precios y existencias, y crea pedido, detalle, pago y descuento de stock en una sola transacción. El número visible `BS-<id_pedido>` se deriva del identificador, no se guarda por separado. Los datos de entrega se actualizan en el perfil del usuario porque el modelo no conserva una copia por pedido; por eso el historial muestra los datos actuales del perfil. Los carritos viven en `localStorage` (separados por cuenta), no reservan existencias y no tienen tabla ni sesión en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
 
 Las contraseñas nuevas requieren al menos 8 caracteres y no pueden superar 72 bytes UTF-8 (límite de bcrypt). El usuario puede cambiarlas desde su perfil tras verificar la contraseña actual; un administrador también puede restablecerlas desde el panel de edición de usuarios. En ambos flujos se almacenan con bcrypt.
 
 | Flujo e historias según los archivos HU | CU / RF | Datos y API | Superficie React |
 |---|---|---|---|
-| Catálogo y detalle (HU01–HU02) | CU-01–02; RF-01–04 | `seccion`, `categoria`, `producto`, `imagen`, `talla`; `GET /api/products` | `HomePage`, `ProductDetailPage` |
+| Catálogo y detalle (HU01–HU02) | CU-01–02; RF-01–04 | `seccion`, `categoria`, `producto`, `imagen_producto`, `talla_producto`; `GET /api/products` | `HomePage`, `ProductDetailPage` |
 | Carrito (HU02, HU07–HU08) y persistencia | CU-06–07; RF-05–08 | `localStorage` por cuenta; sin tablas ni endpoints de carrito | `CartContext`, catálogo y `CartPage` |
 | Registro, sesión, recuperación y roles (HU03–HU06) | CU-03–05; RF-13–16, RF-30 | `usuario` (un hash temporal de recuperación), `rol`; `/api/auth/*` | `AuthPage`, `perfilpage` |
 | Compra y pago simulado (HU09) | CU-08; RF-09–12 | `pedido`, `detalle_pedido`, `pago`; `POST /api/orders` | `CheckoutPage` y confirmación de compra |
-| CRUD y búsqueda de productos (HU10–HU13) | CU-09–12; RF-17–20 | `producto` se relaciona con `seccion` y `categoria`; `imagen`, `talla`; `/api/products/*` | `ProductFormModal`, `AdminDashboardPage` |
+| CRUD y búsqueda de productos (HU10–HU13) | CU-09–12; RF-17–20 | `producto` se relaciona con `categoria`, y esta con `seccion`; `imagen_producto`, `talla_producto`; `/api/products/*` | `ProductFormModal`, `AdminDashboardPage` |
 | Dashboard y alertas (HU17) | CU-13; RF-21–25 | Pedidos/detalles, productos y categorías; `GET /api/admin/dashboard` | `AdminDashboardPage` |
 | Exportación de informes (HU18) | CU-14; RF-26 | Datos agregados del dashboard; `GET /api/admin/dashboard/export` | `documents.js`, `AdminDashboardPage` |
 | Gestión de usuarios (HU14–HU16) | CU-15–17; RF-27–29, RF-31 | `usuario`, `rol`; `/api/admin/users/*` | `UserFormModal`, `AdminDashboardPage` |
