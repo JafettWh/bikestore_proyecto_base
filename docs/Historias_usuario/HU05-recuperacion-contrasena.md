@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Usuario registrado de BikeStore | recuperar mi contraseña mediante un código enviado a mi correo electrónico | volver a acceder a mi cuenta cuando la he olvidado |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 3 | 5 | 8 | 19 |
+
 **Estado:** Implementada parcialmente. Los tres pasos y las validaciones están integrados, pero el envío real depende de variables SMTP/Gmail configuradas en el entorno. Pendiente ejecutar y registrar las pruebas end-to-end y la aprobación del Product Owner.
 
 #### **INVEST**

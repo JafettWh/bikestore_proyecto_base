@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | inactivar la cuenta de un usuario | impedirle el acceso al sistema sin eliminar su información |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 3 | 5 | 10 |
+
 **Estado:** Implementada. La inactivación conserva el usuario, bloquea el inicio de sesión y protege al último administrador activo. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

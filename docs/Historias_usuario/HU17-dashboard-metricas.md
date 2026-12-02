@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar un tablero con las ventas totales, los productos más vendidos, la cantidad de pedidos y las alertas de la operación, y filtrarlo por fechas y categorías | conocer el desempeño de la tienda y tomar decisiones informadas para hacer crecer el negocio |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 5 | 8 | 13 | 31 |
+
 **Estado:** Implementada. El dashboard calcula métricas pagadas, ranking, serie temporal y alertas según filtros de año, mes/vista y sección. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

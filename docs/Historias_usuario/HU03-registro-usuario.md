@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Visitante de BikeStore | registrarme con mi nombre, correo electrónico y contraseña | acceder de forma segura a las funcionalidades reservadas a usuarios autenticados |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 3 | 5 | 12 |
+
 **Estado:** Implementada. El registro valida datos, acepta términos, impide duplicados y cifra contraseñas con bcrypt. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

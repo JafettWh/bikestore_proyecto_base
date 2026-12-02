@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar la información detallada de un producto del catálogo | conocer sus características, precio y disponibilidad antes de decidir agregarlo al carrito |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 3 | 2 | 9 |
+
 **Estado:** Implementada. El detalle, las variantes, el stock y el producto inexistente se encuentran integrados con la API pública. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

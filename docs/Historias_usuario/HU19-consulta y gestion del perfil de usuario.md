@@ -9,6 +9,12 @@ HU-19 - Consulta y gestión del perfil de usuario
 | --- | --- | --- |
 | Cliente registrado o Administrador de BikeStore | consultar y actualizar mi información de perfil, datos personales y direcciones de envío | mantener mis datos de despacho al día, consultar el estado de mi cuenta y gestionar la información según mi rol |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 3 | 5 | 3 | 13 |
+
 ### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |

@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Usuario registrado de BikeStore | iniciar sesión con mi correo electrónico y contraseña | acceder a las funcionalidades que corresponden a mi rol |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 3 | 5 | 12 |
+
 **Estado:** Implementada. El inicio de sesión valida credenciales y estado de cuenta, genera JWT y redirige según el rol. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | inactivar un producto registrando el motivo | retirarlo del catálogo público sin eliminarlo y dejar constancia de la razón |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 3 | 3 | 8 |
+
 **Estado:** Implementada. La operación requiere motivo, confirma antes de cambiar estado y excluye productos inactivos del catálogo público. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

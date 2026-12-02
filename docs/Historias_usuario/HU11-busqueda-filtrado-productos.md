@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar el listado de productos, buscarlos y filtrarlos por categoría y estado | ubicar rápidamente un producto específico para revisarlo, actualizarlo o inactivarlo |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 5 | 3 | 12 |
+
 **Estado:** Implementada. El panel consulta productos gestionados con búsqueda, filtros por sección/estado y paginación local. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

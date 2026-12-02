@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | que el sistema controle el acceso a las funcionalidades según el rol de cada usuario | evitar que personas no autorizadas accedan a funciones administrativas o a operaciones que requieren sesión |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 3 | 5 | 10 |
+
 **Estado:** Implementada. El frontend protege la vista administrativa y el backend verifica JWT y rol en las rutas sensibles. Pendiente ejecutar y registrar formalmente las pruebas de autorización y la aprobación del Product Owner.
 
 #### **INVEST**

@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar el catálogo de productos, filtrarlos por categoría y ordenarlos por precio | encontrar fácilmente la bicicleta o el accesorio que me interesa sin necesidad de iniciar sesión |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 3 | 5 | 5 | 16 |
+
 **Estado:** Implementada parcialmente. La consulta pública, los filtros compartidos, la ordenación, el catálogo vacío y la exclusión de productos inactivos están implementados en el frontend y backend. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

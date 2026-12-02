@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar mi carrito y modificar las cantidades o eliminar productos | tener claro qué voy a comprar y cuánto voy a pagar antes de finalizar el pedido |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 3 | 5 | 3 | 14 |
+
 **Estado:** Implementada. El carrito recalcula cantidades y totales, valida stock y conserva persistencia local. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

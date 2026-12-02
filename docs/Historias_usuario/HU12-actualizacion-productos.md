@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | modificar la información de un producto existente, incluido su precio y sus existencias | mantener el catálogo con datos correctos y actualizados |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 5 | 5 | 14 |
+
 **Estado:** Implementada. La edición carga los datos actuales, valida campos y reemplaza información e imágenes mediante una API protegida. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

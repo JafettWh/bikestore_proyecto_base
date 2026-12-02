@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar el listado de usuarios, buscar uno y modificar sus datos o su rol | mantener actualizada la información de las cuentas y los permisos de cada persona |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 2 | 8 | 8 | 21 |
+
 **Estado:** Implementada. El listado permite búsqueda, edición de datos y rol, cambio opcional de contraseña y protección del último administrador. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

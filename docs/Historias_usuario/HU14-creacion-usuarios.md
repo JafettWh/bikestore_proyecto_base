@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | crear cuentas de usuario desde el panel de administración, asignándoles un rol | dar acceso a nuevas personas con los permisos que les corresponden |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 5 | 5 | 14 |
+
 **Estado:** Implementada. El formulario crea usuarios activos, valida datos y exige autorización adicional al crear administradores. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

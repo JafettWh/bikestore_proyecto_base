@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | agregar productos al carrito indicando la cantidad que deseo, desde el catálogo o desde el detalle del producto | reunir los productos que quiero comprar antes de finalizar mi pedido |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 5 | 3 | 12 |
+
 **Estado:** Implementada. La adición permite cantidad, talla, límite por stock y persistencia separada para visitante y cliente. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | registrar nuevos productos con su información comercial | mantener el catálogo actualizado y ponerlos a disposición de los clientes |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 5 | 5 | 14 |
+
 **Estado:** Implementada. El formulario administrativo valida, carga imágenes y registra productos activos mediante una API protegida. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

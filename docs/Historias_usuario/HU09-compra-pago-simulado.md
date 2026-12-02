@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Cliente de BikeStore | revisar el resumen de mi pedido, indicar mi dirección de envío y realizar el pago simulado | formalizar mi compra y recibir la confirmación de mi pedido |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 3 | 8 | 13 | 29 |
+
 **Estado:** Implementada. El checkout valida datos y pago, registra pedido y detalle con transacción, descuenta stock y genera comprobante PDF. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**

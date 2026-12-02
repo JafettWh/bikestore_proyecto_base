@@ -8,6 +8,12 @@
 | --- | --- | --- |
 | Administrador de BikeStore | exportar el informe del dashboard en formato Excel o PDF | analizar la información o presentarla en reuniones sin depender del sistema |
 
+#### **Puntos de historia**
+
+| **UX** | **Diseñador** | **Front** | **Back** | **Puntos totales** |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 2 | 5 | 8 | 18 |
+
 **Estado:** Implementada. El panel genera Excel y PDF con filtros, logo, métricas y detalle de pedidos; la API de datos está protegida para administrador. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
 
 #### **INVEST**
