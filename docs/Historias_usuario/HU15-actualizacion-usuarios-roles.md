@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | consultar el listado de usuarios, buscar uno y modificar sus datos o su rol | mantener actualizada la información de las cuentas y los permisos de cada persona |
 
+**Estado:** Implementada. El listado permite búsqueda, edición de datos y rol, cambio opcional de contraseña y protección del último administrador. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -50,6 +52,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y móviles (RNF-02).
+
+#### Implementación y trazabilidad técnica
+
+* **Listado y edición:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) busca usuarios y abre el formulario de edición.
+* **Formulario:** [UserFormModal.jsx](../../frontend/src/components/UserFormModal.jsx) permite actualizar datos, rol y contraseña opcional.
+* **API protegida:** [users.routes.js](../../backend/src/routes/users.routes.js) expone `PUT /api/admin/users/:id`.
+* **Reglas:** [users.service.js](../../backend/src/services/users.service.js) valida duplicados, contraseña y la permanencia de al menos un administrador activo.
 
 #### Escenarios Gherkin
 
@@ -105,19 +114,19 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Listado de usuarios con nombre, correo, rol y estado
-* [ ] Contador de usuarios mostrados
-* [ ] Búsqueda por nombre, correo o rol
-* [ ] Mensaje cuando la búsqueda no tiene resultados
-* [ ] Formulario de edición con los datos actuales del usuario
-* [ ] Edición de nombre, correo y rol
-* [ ] Validación de campos completos, formato de correo y correo no usado por otro usuario
-* [ ] Cambios guardados en la base de datos y reflejados en el listado
-* [ ] Regla del último administrador activo implementada en el backend
-* [ ] Confirmación comprensible al guardar
-* [ ] Opción de cancelar sin guardar cambios
-* [ ] Endpoints protegidos para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Listado de usuarios con nombre, correo, rol y estado
+* [x] Contador de usuarios mostrados
+* [x] Búsqueda por nombre, correo o rol
+* [x] Mensaje cuando la búsqueda no tiene resultados
+* [x] Formulario de edición con los datos actuales del usuario
+* [x] Edición de nombre, correo y rol
+* [x] Validación de campos completos, formato de correo y correo no usado por otro usuario
+* [x] Cambios guardados en la base de datos y reflejados en el listado
+* [x] Regla del último administrador activo implementada en el backend
+* [x] Confirmación comprensible al guardar
+* [x] Opción de cancelar sin guardar cambios
+* [x] Endpoints protegidos para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

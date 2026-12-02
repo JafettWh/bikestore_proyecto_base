@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | inactivar la cuenta de un usuario | impedirle el acceso al sistema sin eliminar su información |
 
+**Estado:** Implementada. La inactivación conserva el usuario, bloquea el inicio de sesión y protege al último administrador activo. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -41,6 +43,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y los mensajes comprensibles (RNF-10).
+
+#### Implementación y trazabilidad técnica
+
+* **Listado administrativo:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) permite buscar y seleccionar usuarios activos.
+* **API protegida:** [users.routes.js](../../backend/src/routes/users.routes.js) expone `PATCH /api/admin/users/:id/deactivate` y reactivación.
+* **Servicio:** [users.service.js](../../backend/src/services/users.service.js) conserva datos, cambia el estado y impide inactivar al último administrador activo.
+* **Login:** [auth.service.js](../../backend/src/services/auth.service.js) rechaza el inicio de sesión de cuentas inactivas.
 
 #### Escenarios Gherkin
 
@@ -84,16 +93,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Opción de inactivar disponible solo para usuarios activos
-* [ ] Ventana de confirmación antes de inactivar
-* [ ] Cambio de estado a Inactivo guardado en la base de datos y reflejado en el listado
-* [ ] La información del usuario no se elimina
-* [ ] Cuenta inactiva sin acceso al iniciar sesión, con mensaje claro
-* [ ] Regla del último administrador activo implementada en el backend
-* [ ] Mensaje cuando la búsqueda no tiene resultados
-* [ ] Confirmación comprensible al inactivar
-* [ ] Opción de cancelar sin cambios
-* [ ] Endpoint protegido para el rol administrador
+* [x] Opción de inactivar disponible solo para usuarios activos
+* [x] Ventana de confirmación antes de inactivar
+* [x] Cambio de estado a Inactivo guardado en la base de datos y reflejado en el listado
+* [x] La información del usuario no se elimina
+* [x] Cuenta inactiva sin acceso al iniciar sesión, con mensaje claro
+* [x] Regla del último administrador activo implementada en el backend
+* [x] Mensaje cuando la búsqueda no tiene resultados
+* [x] Confirmación comprensible al inactivar
+* [x] Opción de cancelar sin cambios
+* [x] Endpoint protegido para el rol administrador
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

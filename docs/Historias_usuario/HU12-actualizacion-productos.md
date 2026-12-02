@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Administrador de BikeStore | modificar la información de un producto existente, incluido su precio y sus existencias | mantener el catálogo con datos correctos y actualizados |
 
+**Estado:** Implementada. La edición carga los datos actuales, valida campos y reemplaza información e imágenes mediante una API protegida. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -42,6 +44,13 @@
 **Cancelación** *(CU-11 flujo alterno 3.1)*
 
 * Si el administrador cancela, el sistema debe descartar los cambios, no modificar la base de datos y volver al listado.
+
+#### Implementación y trazabilidad técnica
+
+* **Formulario:** [ProductFormModal.jsx](../../frontend/src/components/ProductFormModal.jsx) precarga el producto y permite corregirlo o cancelar.
+* **Panel:** [AdminDashboardPage.jsx](../../frontend/src/pages/AdminDashboardPage.jsx) envía `PUT /api/products/:id` y refleja el producto actualizado.
+* **API protegida:** [products.routes.js](../../backend/src/routes/products.routes.js) requiere administrador para actualizar.
+* **Servicio:** [products.service.js](../../backend/src/services/products.service.js) valida datos y conserva el estado del producto durante la actualización.
 
 #### Escenarios Gherkin
 
@@ -85,16 +94,16 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Formulario de edición con los datos actuales del producto
-* [ ] Validación de campos obligatorios con campo resaltado y mensaje
-* [ ] Validación de precio mayor a cero y existencias enteras mayores o iguales a cero
-* [ ] Validación de formato y tamaño de la nueva imagen
-* [ ] Actualización registrada en la base de datos y reflejada en el catálogo
-* [ ] Mensaje "Producto actualizado exitosamente"
-* [ ] La actualización no modifica el estado del producto
-* [ ] Opción de cancelar sin modificar datos
-* [ ] Endpoint protegido para el rol administrador
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Formulario de edición con los datos actuales del producto
+* [x] Validación de campos obligatorios con campo resaltado y mensaje
+* [x] Validación de precio mayor a cero y existencias enteras mayores o iguales a cero
+* [x] Validación de formato y tamaño de la nueva imagen
+* [x] Actualización registrada en la base de datos y reflejada en el catálogo
+* [x] Mensaje "Producto actualizado exitosamente"
+* [x] La actualización no modifica el estado del producto
+* [x] Opción de cancelar sin modificar datos
+* [x] Endpoint protegido para el rol administrador
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

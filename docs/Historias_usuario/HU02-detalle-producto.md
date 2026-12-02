@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Visitante o cliente de BikeStore | consultar la información detallada de un producto del catálogo | conocer sus características, precio y disponibilidad antes de decidir agregarlo al carrito |
 
+**Estado:** Implementada. El detalle, las variantes, el stock y el producto inexistente se encuentran integrados con la API pública. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -37,6 +39,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara y consistente (RNF-01) y adaptarse a computadores, tabletas y dispositivos móviles (RNF-02).
+
+#### Implementación y trazabilidad técnica
+
+* **Vista:** [ProductDetailPage.jsx](../../frontend/src/pages/ProductDetailPage.jsx) muestra imágenes, información comercial, galería, tallas y disponibilidad.
+* **Carga desde el catálogo:** [App.jsx](../../frontend/src/App.jsx) selecciona el producto y navega a su vista de detalle.
+* **Consulta por identificador:** [products.routes.js](../../backend/src/routes/products.routes.js) expone `GET /api/products/:id`.
+* **Regla pública:** [products.service.js](../../backend/src/services/products.service.js) solo devuelve productos activos y valida identificadores numéricos.
 
 #### Escenarios Gherkin
 
@@ -68,14 +77,14 @@
 
 #### Definition of Done (DoD)
 
-* [ ] Vista de detalle del producto implementada
-* [ ] El detalle muestra imágenes, nombre, descripción, ficha técnica, precio y disponibilidad en unidades
-* [ ] Se inhabilitan comprar y añadir al carrito cuando el producto no tiene stock
-* [ ] Se muestra mensaje de error cuando el producto no existe
-* [ ] Los productos no disponibles no se muestran
-* [ ] Cada producto se consulta mediante una ruta con su identificador
-* [ ] API de consulta de un producto por identificador implementada
-* [ ] La interfaz se adapta a computador, tableta y móvil
+* [x] Vista de detalle del producto implementada
+* [x] El detalle muestra imágenes, nombre, descripción, ficha técnica, precio y disponibilidad en unidades
+* [x] Se inhabilitan comprar y añadir al carrito cuando el producto no tiene stock
+* [x] Se muestra mensaje de error cuando el producto no existe
+* [x] Los productos no disponibles no se muestran
+* [x] Cada producto se consulta mediante una ruta con su identificador
+* [x] API de consulta de un producto por identificador implementada
+* [x] La interfaz se adapta a computador, tableta y móvil
 * [ ] Pruebas funcionales de los escenarios Gherkin ejecutadas y aprobadas
 * [ ] Código versionado en GitHub y revisado
 

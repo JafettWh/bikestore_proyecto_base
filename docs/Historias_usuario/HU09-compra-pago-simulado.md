@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Cliente de BikeStore | revisar el resumen de mi pedido, indicar mi dirección de envío y realizar el pago simulado | formalizar mi compra y recibir la confirmación de mi pedido |
 
+**Estado:** Implementada. El checkout valida datos y pago, registra pedido y detalle con transacción, descuenta stock y genera comprobante PDF. Pendiente ejecutar y registrar formalmente las pruebas funcionales y la aprobación del Product Owner.
+
 #### **INVEST**
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
@@ -55,6 +57,13 @@
 **Requisitos no funcionales aplicables**
 
 * La interfaz debe ser clara, consistente y adaptarse a computadores, tabletas y móviles (RNF-01, RNF-02); los mensajes de error y confirmación deben ser comprensibles (RNF-10).
+
+#### Implementación y trazabilidad técnica
+
+* **Checkout:** [CheckoutPage.jsx](../../frontend/src/pages/CheckoutPage.jsx) reúne resumen, dirección, tarjeta/PSE y confirma el pago simulado.
+* **API:** [orders.routes.js](../../backend/src/routes/orders.routes.js) requiere cliente autenticado para `POST /api/orders`.
+* **Transacción:** [orders.service.js](../../backend/src/services/orders.service.js) valida stock y tallas, registra pedido/pago/detalle y descuenta existencias.
+* **Comprobante:** [InvoiceDownload.jsx](../../frontend/src/components/InvoiceDownload.jsx) y [documents.js](../../frontend/src/utils/documents.js) generan el PDF.
 
 #### Escenarios Gherkin
 
@@ -114,8 +123,7 @@
 * [ ] Formulario de dirección de envío con validación de campos completos
 * [ ] Campo opcional para barrio, apartamento o indicaciones complementarias asociado al pedido
 * [ ] Formulario de pago simulado con validación de formato y campos completos
-* [ ] Pago completo con un método o dividido entre varios métodos
-* [ ] Validación de que los montos parciales sumen el total del pedido
+* [ ] Opciones de pago simulado con tarjeta y con PSE
 * [ ] Número de pedido único generado por el sistema
 * [ ] Pedido y detalle de pedido registrados en la base de datos con estado pagado
 * [ ] Los datos de pago simulados no se almacenan
