@@ -35,6 +35,18 @@ function isValidExpiry(value) {
     return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
 }
 
+const PAYMENT_METHODS = [
+    { value: "card", label: "Tarjeta" },
+    { value: "pse", label: "Transferencia PSE" },
+    { value: "cash", label: "Efectivo" },
+];
+
+function amountToCents(value) {
+    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value).trim());
+    if (!match) return null;
+    return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0") || 0);
+}
+
 export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const { items, subtotal, tax, shipping, total, clearCart } = useCart();
     const { token, currentUser } = useAuth();
@@ -45,7 +57,12 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [phone, setPhone] = useState("");
     const [department, setDepartment] = useState("");
     const [city, setCity] = useState("");
+    const [paymentMode, setPaymentMode] = useState("single");
     const [paymentMethod, setPaymentMethod] = useState("card");
+    const [paymentParts, setPaymentParts] = useState([
+        { method: "pse", amount: "" },
+        { method: "card", amount: "" },
+    ]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
     // Datos simulados de tarjeta
@@ -55,6 +72,9 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [bankName, setBankName] = useState("");
     // Lista de ciudades dinámicas según departamento
     const availableCities = colombiaLocations[department] || [];
+    const activePaymentMethods = paymentMode === "single"
+        ? [paymentMethod]
+        : paymentParts.map((part) => part.method);
 
     useEffect(() => {
         if (!currentUser) return;
@@ -113,7 +133,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             setCheckoutError("El barrio o las indicaciones no pueden superar 120 caracteres.");
             return;
         }
-        if (paymentMethod === "card") {
+        if (activePaymentMethods.includes("card")) {
             if (!isValidCardNumber(cardNumber)) {
                 setCheckoutError("Ingresa un número de tarjeta válido de 13 a 19 dígitos.");
                 return;
@@ -124,6 +144,22 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             }
             if (!/^\d{3}$/.test(cvv)) {
                 setCheckoutError("El CVV/CVC debe contener exactamente 3 números.");
+                return;
+            }
+        }
+        if (activePaymentMethods.includes("pse") && !bankName.trim()) {
+            setCheckoutError("Selecciona el banco para continuar con la transferencia.");
+            return;
+        }
+        if (paymentMode === "split") {
+            const amounts = paymentParts.map((part) => amountToCents(part.amount));
+            const hasDuplicateMethods = new Set(paymentParts.map((part) => part.method)).size !== paymentParts.length;
+            if (paymentParts.length < 2 || hasDuplicateMethods || amounts.some((amount) => amount === null || amount < 1)) {
+                setCheckoutError("Selecciona métodos diferentes e ingresa un monto válido para cada parte.");
+                return;
+            }
+            if (amounts.reduce((sum, amount) => sum + amount, 0) !== Math.round(total * 100)) {
+                setCheckoutError("La suma de los montos debe ser igual al total del pedido.");
                 return;
             }
         }
@@ -140,7 +176,15 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                     phone,
                     department,
                     city,
-                    paymentMethod,
+                    ...(paymentMode === "split"
+                        ? {
+                            payments: paymentParts.map((part) => ({
+                                method: part.method,
+                                amount: part.amount,
+                                bankName: part.method === "pse" ? bankName : undefined,
+                            })),
+                        }
+                        : { paymentMethod }),
                     cardNumber,
                     expiry,
                     cvv,
@@ -188,7 +232,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             </h2>
 
             <div className="checkout-div-3">
-              <Input label="Nombre Completo" required minLength={3} maxLength={120} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]{3,120}" title="Usa letras, espacios, apóstrofes, puntos o guiones (3 a 120 caracteres)." value={name} onChange={(e) => setName(e.target.value)}/>
+              <Input label="Nombre Completo" required minLength={3} maxLength={120} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{3,120}" title="Usa letras, espacios, apóstrofes, puntos o guiones (3 a 120 caracteres)." value={name} onChange={(e) => setName(e.target.value)}/>
               <Input label="Correo Electrónico" type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}/>
 
               {/* Selector de Departamento */}
@@ -219,11 +263,11 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
               </div>
 
               <div className="checkout-div-5">
-              <Input label="Dirección de Entrega Detallada" required minLength={5} maxLength={255} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,/º°'-]{5,255}" title="Usa de 5 a 255 caracteres con letras, números y separadores comunes." placeholder="Calle, Carrera, Número, Conjunto o Apartamento" value={address} onChange={(e) => setAddress(e.target.value)}/>
+              <Input label="Dirección de Entrega Detallada" required minLength={5} maxLength={255} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \#.\,\/º°'\-]{5,255}" title="Usa de 5 a 255 caracteres con letras, números y separadores comunes." placeholder="Calle, Carrera, Número, Conjunto o Apartamento" value={address} onChange={(e) => setAddress(e.target.value)}/>
               </div>
 
               <div className="checkout-div-5">
-              <Input label="Barrio / Apartamento / Indicaciones de entrega" placeholder="Opcional" maxLength={120} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,/º°'-]{0,120}" title="Usa hasta 120 caracteres con letras, números y separadores comunes." value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)}/>
+              <Input label="Barrio / Apartamento / Indicaciones de entrega" placeholder="Opcional" maxLength={120} pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \#.\,\/º°'\-]{0,120}" title="Usa hasta 120 caracteres con letras, números y separadores comunes." value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)}/>
               </div>
 
               <div className="checkout-div-5">
@@ -241,22 +285,105 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
               Método de Pago
             </h2>
 
-            {/* Pestañas de método */}
             <div className="checkout-div-6">
-              <button type="button" onClick={() => setPaymentMethod("card")} className={`checkout-button-1 ${paymentMethod === "card"
+              <button type="button" aria-pressed={paymentMode === "single"} onClick={() => setPaymentMode("single")} className={`checkout-button-1 ${paymentMode === "single"
             ? "checkout-button-2"
             : "checkout-button-3"}`}>
-                <Icon name="shield" size={15}/> Tarjeta Débito / Crédito
+                Pagar todo con un método
               </button>
-
-              <button type="button" onClick={() => setPaymentMethod("pse")} className={`checkout-button-1 ${paymentMethod === "pse"
+              <button type="button" aria-pressed={paymentMode === "split"} onClick={() => setPaymentMode("split")} className={`checkout-button-1 ${paymentMode === "split"
             ? "checkout-button-2"
             : "checkout-button-3"}`}>
-                <Icon name="check" size={15}/> Transferencia PSE
+                Dividir entre varios métodos
               </button>
             </div>
 
-            {paymentMethod === "card" ? (<div className="checkout-div-7">
+            {paymentMode === "single" ? (
+              <div className="checkout-payment-methods">
+                {PAYMENT_METHODS.map((method) => (
+                  <button
+                    key={method.value}
+                    type="button"
+                    aria-pressed={paymentMethod === method.value}
+                    onClick={() => setPaymentMethod(method.value)}
+                    className={`checkout-button-1 ${paymentMethod === method.value ? "checkout-button-2" : "checkout-button-3"}`}
+                  >
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="checkout-payment-parts">
+                {paymentParts.map((part, index) => (
+                  <div key={index} className="checkout-payment-part">
+                    <div className="checkout-payment-field">
+                      <label className="checkout-label-1" htmlFor={`payment-method-${index}`}>
+                        Parte {index + 1} · Método
+                      </label>
+                      <select
+                        id={`payment-method-${index}`}
+                        required
+                        value={part.method}
+                        onChange={(event) => setPaymentParts((current) => current.map((item, itemIndex) => (
+                          itemIndex === index ? { ...item, method: event.target.value } : item
+                        )))}
+                        className="checkout-select-2"
+                      >
+                        {PAYMENT_METHODS.filter((method) => method.value === part.method
+                          || !paymentParts.some((other, otherIndex) => otherIndex !== index && other.method === method.value))
+                          .map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="checkout-payment-field">
+                      <label className="checkout-label-1" htmlFor={`payment-amount-${index}`}>
+                        Monto de esta parte (COP)
+                      </label>
+                      <input
+                        id={`payment-amount-${index}`}
+                        type="number"
+                        inputMode="decimal"
+                        required
+                        min="0.01"
+                        max={total}
+                        step="0.01"
+                        value={part.amount}
+                        onChange={(event) => setPaymentParts((current) => current.map((item, itemIndex) => (
+                          itemIndex === index ? { ...item, amount: event.target.value } : item
+                        )))}
+                        className="checkout-input-1"
+                        aria-describedby="payment-parts-total"
+                      />
+                    </div>
+                    {paymentParts.length > 2 && (
+                      <button
+                        type="button"
+                        className="checkout-payment-remove"
+                        onClick={() => setPaymentParts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                      >
+                        Quitar parte
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <p id="payment-parts-total" className="checkout-p-3">
+                  La suma de todas las partes debe ser exactamente {formatCOP(total)}.
+                </p>
+                {paymentParts.length < PAYMENT_METHODS.length && (
+                  <button
+                    type="button"
+                    className="checkout-button-1 checkout-button-3"
+                    onClick={() => setPaymentParts((current) => {
+                      const nextMethod = PAYMENT_METHODS.find((method) => !current.some((part) => part.method === method.value));
+                      return nextMethod ? [...current, { method: nextMethod.value, amount: "" }] : current;
+                    })}
+                  >
+                    Agregar otra parte
+                  </button>
+                )}
+              </div>
+            )}
+
+            {activePaymentMethods.includes("card") && (<div className="checkout-div-7">
                 <div className="checkout-div-8">
                   <Input id="card-number" label="Número de Tarjeta (simulado)" required inputMode="numeric" autoComplete="off" maxLength={23} pattern="[0-9 ]{16,23}" placeholder="0000 0000 0000 0000" helper="Solo se admiten números de prueba; no uses una tarjeta real." value={cardNumber.replace(/(\d{4})(?=\d)/g, "$1 ")} onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, "").slice(0, 19))}/>
                 </div>
@@ -270,15 +397,17 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                     <Icon name="check" size={13}/> Pasarela Aprobada
                   </span>
                 </div>
-              </div>) : (<div className="checkout-div-10">
+              </div>)}
+
+            {activePaymentMethods.includes("pse") && (<div className="checkout-div-10">
                 <p className="checkout-p-3">
-                  Serás redirigido a la pasarela segura de tu entidad bancaria (Bancolombia, Davivienda, Nequi, etc.) al confirmar el pago.
+                  Selecciona la entidad bancaria para esta transferencia simulada.
                 </p>
                 <div>
-                  <label className="checkout-label-2">
+                  <label className="checkout-label-2" htmlFor="checkout-bank">
                     Selecciona tu Banco:
                   </label>
-                  <select required value={bankName} onChange={(e) => setBankName(e.target.value)} className="checkout-select-2">
+                  <select id="checkout-bank" required value={bankName} onChange={(e) => setBankName(e.target.value)} className="checkout-select-2">
                     <option value="">Selecciona un banco</option>
                     <option>Bancolombia</option>
                     <option>Davivienda</option>
@@ -287,6 +416,10 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                   </select>
                 </div>
               </div>)}
+
+            {activePaymentMethods.includes("cash") && (
+              <p className="checkout-payment-cash">El pago en efectivo quedará registrado como pago simulado al confirmar el pedido.</p>
+            )}
 
             <Button type="submit" variant="primary" size="lg" fullWidth className="checkout-button-4" disabled={isProcessing} icon={<Icon name="arrow" size={17}/>}>
               {isProcessing

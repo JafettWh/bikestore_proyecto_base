@@ -271,7 +271,7 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
                   onChange={(e) => setName(e.target.value)}
                   minLength={3}
                   maxLength={120}
-                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]{3,120}"
+                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{3,120}"
                   title="Usa letras, espacios, apóstrofes, puntos o guiones (3 a 120 caracteres)."
                   disabled={!isEditing}
                 />
@@ -388,7 +388,7 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
                   onChange={(e) => setAddress(e.target.value)}
                   minLength={5}
                   maxLength={255}
-                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,/º°'-]{5,255}"
+                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \#.\,\/º°'\-]{5,255}"
                   title="Usa una dirección de 5 a 255 caracteres con letras, números y separadores comunes."
                   disabled={!isEditing}
                 />
@@ -401,7 +401,7 @@ export const PerfilPage = ({ onNavigate, orders = [] }) => {
                   value={neighborhood}
                   onChange={(e) => setNeighborhood(e.target.value)}
                   maxLength={120}
-                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,/º°'-]{0,120}"
+                  pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \#.\,\/º°'\-]{0,120}"
                   title="Usa hasta 120 caracteres con letras, números y separadores comunes."
                   disabled={!isEditing}
                 />

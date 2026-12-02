@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { formatCOP } from "../utils/formatters";
 import Icon from "./Icon";
 import Badge from "./Badge";
+import { getPaymentMethodLabel } from "../utils/payment-labels";
 import "../assets/styles.css";
 
 const logisticsSteps = ["empaquetado", "en camino", "entregado"];
@@ -127,7 +128,17 @@ export default function OrderDetailsModal({ order, onClose }) {
 
           <section className="order-modal-section order-modal-delivery">
             <h3>Datos de entrega</h3>
-            <p><b>Pago:</b> {order.paymentMethod === "pse" ? "PSE" : "Tarjeta"} · {order.status || "Pagado"}</p>
+            <p><b>Pago:</b> {getPaymentMethodLabel(order.paymentMethod)} · {order.status || "Pagado"}</p>
+            {order.payments?.length > 1 && (
+              <ul>
+                {order.payments.map((payment, index) => (
+                  <li key={`${payment.method}-${index}`}>
+                    {getPaymentMethodLabel(payment.method)}: {formatCOP(payment.amount)}
+                    {payment.bankName ? ` · ${payment.bankName}` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p><b>Destinatario:</b> {order.customerName || "—"}</p>
             <p><b>Correo:</b> {order.email || "—"}</p>
             <p><b>Teléfono:</b> {order.phone || "—"}</p>

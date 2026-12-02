@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const pool = require('../config/db');
 const AppError = require('../utils/AppError');
 const { validateFullName, validatePhone, validateDeliveryAddress } = require('../utils/customer-data');
+const { validatePaymentPlan, validatePaymentTotal } = require('../utils/payment-plan');
 
 function validateCheckout(data) {
     const name = validateFullName(data.name);
@@ -11,8 +12,8 @@ function validateCheckout(data) {
     }
     const phone = validatePhone(data.phone, true);
     const deliveryAddress = validateDeliveryAddress(data, { required: true, strictCity: true });
-    if (!['card', 'pse'].includes(data.paymentMethod)) throw new AppError('Selecciona un método de pago válido', 400);
-    if (data.paymentMethod === 'card') {
+    const paymentPlan = validatePaymentPlan(data);
+    if (paymentPlan.payments.some((payment) => payment.method === 'card')) {
         const digits = String(data.cardNumber || '');
         if (!/^\d{13,19}$/.test(digits) || /^(\d)\1+$/.test(digits)) {
             throw new AppError('El número de la tarjeta simulada no es válido', 400);
@@ -40,10 +41,8 @@ function validateCheckout(data) {
         if (!/^\d{3}$/.test(String(data.cvv || ''))) {
             throw new AppError('El CVV/CVC debe contener exactamente 3 números', 400);
         }
-    } else if (typeof data.bankName !== 'string' || !data.bankName.trim()) {
-        throw new AppError('Selecciona el banco para continuar con el pago simulado', 400);
     }
-    return { name, email, phone, ...deliveryAddress };
+    return { name, email, phone, ...deliveryAddress, paymentPlan };
 }
 
 function orderNumber() {
@@ -123,6 +122,9 @@ async function createOrder(userId, data) {
         const subtotal = items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
         const shipping = subtotal > 0 && subtotal < 300000 ? 15000 : 0;
         const total = subtotal + shipping;
+        if (checkout.paymentPlan.hasSplitPayments) {
+            validatePaymentTotal(checkout.paymentPlan.payments, total);
+        }
         const [result] = await connection.execute(
                         `INSERT INTO pedido
                          (order_number, id_usuario, estado_pedido, subtotal, shipping, total, nombre_destinatario,
@@ -142,7 +144,7 @@ async function createOrder(userId, data) {
                 checkout.neighborhood || null,
                 checkout.city,
                 checkout.department,
-                data.paymentMethod
+                checkout.paymentPlan.orderMethod
             ]
         );
         orderId = result.insertId;
@@ -161,11 +163,14 @@ async function createOrder(userId, data) {
             );
             if (!result.affectedRows) throw new AppError('El stock cambió durante la compra; revisa tu carrito', 409);
         }
-        await connection.execute(
-            `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
-             VALUES (?, ?, ?, ?)`,
-            [orderId, total, data.paymentMethod, data.paymentMethod === 'pse' ? data.bankName.trim() : null]
-        );
+        for (const payment of checkout.paymentPlan.payments) {
+            const amount = checkout.paymentPlan.hasSplitPayments ? payment.amountCents / 100 : total;
+            await connection.execute(
+                `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
+                 VALUES (?, ?, ?, ?)`,
+                [orderId, amount, payment.method, payment.bankName]
+            );
+        }
         await connection.commit();
     } catch (error) {
         await connection.rollback();
@@ -197,6 +202,11 @@ async function getOrder(id, userId) {
          WHERE oi.id_pedido = ? ORDER BY oi.id_detalle_pedido`,
         [id]
     );
+    const [payments] = await pool.execute(
+        `SELECT metodo_pago AS method, valor_pago AS amount, banco_origen AS bankName
+         FROM pago WHERE id_pedido = ? ORDER BY id_pago`,
+        [id]
+    );
     return {
         internalId: Number(order.id),
         id: order.order_number,
@@ -209,6 +219,11 @@ async function getOrder(id, userId) {
         city: `${order.city}, ${order.department}`,
         department: order.department,
         paymentMethod: order.payment_method,
+        payments: payments.map((payment) => ({
+            method: payment.method,
+            amount: Number(payment.amount),
+            bankName: payment.bankName
+        })),
         items: items.map((item) => ({
             ...item,
             id: Number(item.id),

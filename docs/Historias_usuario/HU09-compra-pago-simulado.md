@@ -34,7 +34,8 @@
 
 **Pago simulado** *(RF-11; CU-08 pasos 4-6 y flujos alternos 6.1 y 6.2)*
 
-* El sistema debe mostrar un formulario de pago simulado, con datos de tarjeta débito o crédito o de transferencia PSE.
+* El sistema debe mostrar un formulario de pago simulado que permita pagar el total con tarjeta, transferencia PSE o efectivo, o dividirlo entre dos o más métodos diferentes.
+* Para un pago dividido, el sistema debe validar que cada monto sea positivo y que la suma coincida exactamente con el total del pedido.
 * El sistema debe validar que todos los campos estén diligenciados y que su formato sea válido.
 * Si el formato es inválido, el sistema debe solicitar corregir los datos; si faltan campos, debe indicar los pendientes.
 * El pago es simulado: no se realiza ningún cobro real.
@@ -113,7 +114,8 @@
 * [ ] Formulario de dirección de envío con validación de campos completos
 * [ ] Campo opcional para barrio, apartamento o indicaciones complementarias asociado al pedido
 * [ ] Formulario de pago simulado con validación de formato y campos completos
-* [ ] Opciones de pago simulado con tarjeta y con PSE
+* [ ] Pago completo con un método o dividido entre varios métodos
+* [ ] Validación de que los montos parciales sumen el total del pedido
 * [ ] Número de pedido único generado por el sistema
 * [ ] Pedido y detalle de pedido registrados en la base de datos con estado pagado
 * [ ] Los datos de pago simulados no se almacenan

@@ -1,5 +1,6 @@
 import { formatCOP } from "./formatters";
 import { asset } from "../config/env";
+import { getPaymentMethodLabel } from "./payment-labels";
 async function logoImage() {
     const image = new Image();
     image.src = asset("/assets/logo.png");
@@ -62,7 +63,11 @@ export async function downloadInvoice(record) {
     line(`Cliente: ${record.customerName}`);
     line(`Correo: ${record.email} · Teléfono: ${record.phone || "No registrado"}`);
     line(`Dirección: ${record.address} · ${record.city}`);
-    line(`Método de pago: ${record.paymentMethod === "card" ? "Tarjeta" : record.paymentMethod.toUpperCase()}`);
+    line(`Método de pago: ${getPaymentMethodLabel(record.paymentMethod)}`);
+    record.payments?.forEach((payment) => {
+        const bank = payment.bankName ? ` · ${payment.bankName}` : "";
+        line(`- ${getPaymentMethodLabel(payment.method)}: ${formatCOP(payment.amount)}${bank}`);
+    });
     line("Detalle de productos (precios con IVA incluido):");
     record.items.forEach((item) => {
         line(`${item.name}${item.selectedSize ? ` · Talla ${item.selectedSize}` : ""}`);

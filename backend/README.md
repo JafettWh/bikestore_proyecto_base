@@ -16,7 +16,7 @@ Desde la raíz del repositorio importa el esquema:
 mysql -u root -p < sql\bikestore.sql
 ```
 
-Si ya importaste el esquema anterior y conservas datos, ejecuta en orden las migraciones `2026-11-05-*`, luego `2026-11-06-*` y finalmente `sql/migrations/2026-11-07-remove-database-cart.sql`. La última elimina definitivamente `detalle_carrito`, `carrito` y la marca de importación; los carritos pasan a guardarse solo en el navegador y el checkout valida el stock en una transacción. No ejecutes migraciones históricas sobre una base creada con el SQL actual.
+Si ya importaste el esquema anterior y conservas datos, ejecuta las migraciones pendientes en orden; para una base con el esquema hasta logística, ejecuta al final `sql/migrations/2026-11-29-support-split-payments.sql` para permitir varios pagos por pedido. Esta migración se ejecuta una sola vez. No ejecutes migraciones históricas sobre una base creada con el SQL actual.
 
 Configura el backend:
 
@@ -77,7 +77,7 @@ El pago es simulado: no se almacenan números de tarjeta ni CVV. Las rutas admin
 
 ## Modelo y trazabilidad documental
 
-El esquema implementa usuarios/roles, secciones/categorías, productos, imágenes/tallas, pedidos/detalles y pagos. Los carritos viven en `localStorage` (separados por cuenta) y no reservan existencias; el checkout recibe cantidades, bloquea filas de productos, valida precios/tallas/stock y crea pedido, pago y descuento de stock en una sola transacción. Tras una compra exitosa se vacía el carrito local; al cerrar sesión se eliminan los carritos locales para evitar compartirlos entre sesiones. No existe una tabla ni sesión de carrito en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
+El esquema implementa usuarios/roles, secciones/categorías, productos, imágenes/tallas, pedidos/detalles y pagos. La relación `pedido`–`pago` es 1:N: el checkout permite un único método o entre dos y tres métodos distintos, y valida dentro de la transacción que la suma de los pagos parciales coincida con el total calculado por el servidor. También puede pagarse el pedido completo por tarjeta, transferencia PSE o efectivo simulado. Los carritos viven en `localStorage` (separados por cuenta) y no reservan existencias; el checkout recibe cantidades, bloquea filas de productos, valida precios/tallas/stock y crea pedido, pagos y descuento de stock en una sola transacción. Tras una compra exitosa se vacía el carrito local; al cerrar sesión se eliminan los carritos locales para evitar compartirlos entre sesiones. No existe una tabla ni sesión de carrito en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
 
 Las contraseñas nuevas requieren al menos 8 caracteres y no pueden superar 72 bytes UTF-8 (límite de bcrypt). El usuario puede cambiarlas desde su perfil tras verificar la contraseña actual; un administrador también puede restablecerlas desde el panel de edición de usuarios. En ambos flujos se almacenan con bcrypt.
 

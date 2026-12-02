@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS pedido (
   dp_barrio VARCHAR(120) NULL,
   dp_ciudad VARCHAR(100) NOT NULL,
   dp_departamento VARCHAR(100) NOT NULL,
-  metodo_pago ENUM('card', 'pse') NOT NULL,
+  metodo_pago ENUM('card', 'pse', 'cash', 'mixed') NOT NULL,
   fecha_pedido TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_orders_user FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario),
   INDEX idx_orders_date_status (fecha_pedido, estado_pedido),
@@ -167,12 +167,18 @@ CREATE TABLE IF NOT EXISTS detalle_pedido (
 
 CREATE TABLE IF NOT EXISTS pago (
   id_pago BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  id_pedido BIGINT UNSIGNED NOT NULL UNIQUE,
+  id_pedido BIGINT UNSIGNED NOT NULL,
   valor_pago DECIMAL(12, 2) NOT NULL,
-  metodo_pago ENUM('card', 'pse') NOT NULL,
+  metodo_pago ENUM('card', 'pse', 'cash') NOT NULL,
   banco_origen VARCHAR(100) NULL,
   fecha_pago TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_payments_order FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido)
+  CONSTRAINT fk_payments_order FOREIGN KEY (id_pedido) REFERENCES pedido(id_pedido),
+  CONSTRAINT chk_payments_amount CHECK (valor_pago > 0),
+  CONSTRAINT chk_payments_bank CHECK (
+    (metodo_pago = 'pse' AND banco_origen IS NOT NULL AND CHAR_LENGTH(TRIM(banco_origen)) BETWEEN 1 AND 100)
+    OR (metodo_pago IN ('card', 'cash') AND banco_origen IS NULL)
+  ),
+  INDEX idx_payments_order (id_pedido)
 );
 
 INSERT INTO producto (id_seccion, id_categoria, nombre_producto, descripcion_general, especificaciones_tecnicas, precio_producto, stock, imagen_producto, etiqueta)

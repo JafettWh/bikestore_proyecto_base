@@ -41,7 +41,7 @@ Para cualquier ruta protegida, usa `Authorization: Bearer {{token}}`. Guarda en 
 
 ## 1. Preparar el entorno
 
-Si ya tenías creada la base de datos antes de los cambios recientes, ejecuta una sola vez las migraciones pendientes en orden (`sql/migrations/2026-11-08-rename-badge-to-etiqueta.sql` y `sql/migrations/2026-11-13-add-order-logistics-status.sql`) en MySQL Workbench antes de iniciar la API. Una instalación nueva debe usar el esquema actualizado de `sql/bikestore.sql`.
+Si ya tenías creada la base de datos antes de los cambios recientes, ejecuta una sola vez las migraciones pendientes en orden (`sql/migrations/2026-11-08-rename-badge-to-etiqueta.sql`, `sql/migrations/2026-11-13-add-order-logistics-status.sql` y `sql/migrations/2026-11-29-support-split-payments.sql`) en MySQL Workbench antes de iniciar la API. Una instalación nueva debe usar el esquema actualizado de `sql/bikestore.sql`.
 
 Desde PowerShell, inicia el backend:
 
@@ -388,6 +388,27 @@ Alternativa PSE:
 }
 ```
 
+Para dividir el pago, envía entre dos y tres métodos distintos en `payments`. Los montos aceptan máximo dos decimales y deben sumar exactamente el total que calcula el servidor. `bankName` solo se requiere para PSE; si una parte usa tarjeta, envía sus datos de prueba en el nivel principal de la solicitud:
+
+```json
+{
+  "name": "Cliente de Pruebas",
+  "email": "cliente.pruebas@example.com",
+  "phone": "3001234567",
+  "address": "Calle 10 # 20-30",
+  "neighborhood": "Centro",
+  "city": "Cali",
+  "department": "Valle del Cauca",
+  "payments": [
+    { "method": "pse", "amount": "{{transferAmount}}", "bankName": "Bancolombia" },
+    { "method": "cash", "amount": "{{cashAmount}}" }
+  ],
+  "items": [
+    { "productId": {{productId}}, "quantity": 1 }
+  ]
+}
+```
+
 El pago es simulado. No se guardan el número de tarjeta, vencimiento ni CVV. La tarjeta debe pasar Luhn, el vencimiento debe estar vigente en formato `MM/AA` y el CVV debe tener exactamente tres dígitos. En un checkout correcto la respuesta es `201` y el stock baja dentro de la transacción. Guarda `data.orderNumber` para identificar el pedido. El carrito del navegador solo se vacía cuando la compra se confirma desde la interfaz de la tienda.
 
 ### Consultar historial de pedidos
@@ -532,6 +553,7 @@ Prueba también estas respuestas esperadas para verificar validaciones y permiso
 | Crear o promover admin sin `adminPassword` correcta | `403` |
 | Comprar sin `items`, con talla no configurada o sin stock suficiente | `400` o `409` |
 | Enviar tarjeta que no pasa Luhn, vencida o CVV que no tenga 3 dígitos | `400` |
+| Dividir el pago con montos que no suman el total, o usar métodos repetidos | `400` |
 | Enviar motivo vacío al inactivar un producto | `400` |
 
 Las respuestas de error usan el formato `{ "ok": false, "message": "..." }`. El carrito solo existe en el navegador; no hay rutas API para consultarlo, modificarlo o borrarlo. Para productos y usuarios la API utiliza baja lógica por `PATCH`, no borrado físico. Las rutas implementadas se definen en `backend/src/routes`.
