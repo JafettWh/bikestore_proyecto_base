@@ -41,7 +41,7 @@ Para cualquier ruta protegida, usa `Authorization: Bearer {{token}}`. Guarda en 
 
 ## 1. Preparar el entorno
 
-Si ya tenías creada la base de datos antes de los cambios recientes, ejecuta una sola vez las migraciones pendientes en orden (`sql/migrations/2026-11-08-rename-badge-to-etiqueta.sql`, `sql/migrations/2026-11-13-add-order-logistics-status.sql` y `sql/migrations/2026-11-29-support-split-payments.sql`) en MySQL Workbench antes de iniciar la API. Una instalación nueva debe usar el esquema actualizado de `sql/bikestore.sql`.
+Si ya tenías una base de datos con datos, haz primero una copia de seguridad y aplica solo las migraciones pendientes que correspondan a su versión. En el esquema con nombres en español y estado logístico, ejecuta `2026-11-29-support-split-payments.sql` si aún no está aplicada; ejecuta `2026-12-02-normalize-product-category-relation.sql` solo si `producto` todavía tiene una FK directa a `seccion`; y luego `2026-12-02-align-schema-to-model.sql`. Cada migración se ejecuta una sola vez. La última conserva pedidos, líneas y pagos, copia las imágenes y tallas a sus tablas modeladas y elimina columnas fuera del modelo; el historial de direcciones por pedido se reduce a los datos del perfil. Una instalación nueva debe usar `sql/bikestore.sql`; no ejecutes migraciones históricas sobre ella.
 
 Desde PowerShell, inicia el backend:
 
@@ -284,7 +284,7 @@ Para probar carga de imagen, usa `Body > form-data` en Postman (o la opción equ
 
 El campo de archivo debe llamarse exactamente `images`; `image` es la URL de la imagen principal y `gallery` es un arreglo JSON serializado de URLs ya guardadas. Consulta `GET http://localhost:3000/api/products/images` con `token` para obtener las rutas reutilizables de `public/assets/products` y `uploads`.
 
-Los archivos nuevos se escriben en `backend/uploads`. La URL de la imagen principal queda en `producto.imagen_producto`; las URLs adicionales se guardan en la tabla `imagen`. Las imágenes que ya están en `frontend/public/assets/products` se reutilizan por su ruta y no se copian a `uploads`.
+Los archivos nuevos se escriben en `backend/uploads`. La imagen principal y las adicionales se guardan como filas de `imagen_producto.imagen_producto`; el producto no tiene una columna de imagen. Las imágenes que ya están en `frontend/public/assets/products` se reutilizan por su ruta y no se copian a `uploads`.
 
 ### Actualizar producto
 
@@ -334,7 +334,7 @@ Authorization: Bearer {{token}}
 
 ## 6. Carrito
 
-El carrito se guarda en `localStorage` del frontend y no tiene endpoints ni tablas en MySQL. Para probar el checkout directamente con la API, inicia sesión como cliente y envía los IDs, cantidades y tallas en `items`; no necesitas agregar nada al carrito del navegador. El servidor valida disponibilidad y precios desde la base de datos, sin confiar en valores del cliente.
+El carrito se guarda en `localStorage` del frontend y no tiene endpoints ni tablas en MySQL. Para probar el checkout directamente con la API, inicia sesión como cliente y envía los IDs y cantidades en `items`; no necesitas agregar nada al carrito del navegador. Las tallas son información del producto y no se registran en el detalle del pedido. El servidor valida disponibilidad y precios desde la base de datos, sin confiar en valores del cliente.
 
 ## 7. Pedidos y pago simulado
 
@@ -364,7 +364,7 @@ Ejemplo de pago simulado con tarjeta (el número de prueba pasa Luhn; no uses un
   "expiry": "12/30",
   "cvv": "123",
   "items": [
-    { "productId": {{productId}}, "quantity": 2, "selectedSize": "M" }
+    { "productId": {{productId}}, "quantity": 2 }
   ]
 }
 ```
@@ -388,28 +388,7 @@ Alternativa PSE:
 }
 ```
 
-Para dividir el pago, envía entre dos y tres métodos distintos en `payments`. Los montos aceptan máximo dos decimales y deben sumar exactamente el total que calcula el servidor. `bankName` solo se requiere para PSE; si una parte usa tarjeta, envía sus datos de prueba en el nivel principal de la solicitud:
-
-```json
-{
-  "name": "Cliente de Pruebas",
-  "email": "cliente.pruebas@example.com",
-  "phone": "3001234567",
-  "address": "Calle 10 # 20-30",
-  "neighborhood": "Centro",
-  "city": "Cali",
-  "department": "Valle del Cauca",
-  "payments": [
-    { "method": "pse", "amount": "{{transferAmount}}", "bankName": "Bancolombia" },
-    { "method": "cash", "amount": "{{cashAmount}}" }
-  ],
-  "items": [
-    { "productId": {{productId}}, "quantity": 1 }
-  ]
-}
-```
-
-El pago es simulado. No se guardan el número de tarjeta, vencimiento ni CVV. La tarjeta debe pasar Luhn, el vencimiento debe estar vigente en formato `MM/AA` y el CVV debe tener exactamente tres dígitos. En un checkout correcto la respuesta es `201` y el stock baja dentro de la transacción. Guarda `data.orderNumber` para identificar el pedido. El carrito del navegador solo se vacía cuando la compra se confirma desde la interfaz de la tienda.
+En cada compra nueva se selecciona un solo método. El pago es simulado: no se guardan el número de tarjeta, vencimiento ni CVV. La tarjeta debe pasar Luhn, el vencimiento debe estar vigente en formato `MM/AA` y el CVV debe tener exactamente tres dígitos. En un checkout correcto la respuesta es `201` y el stock baja dentro de la transacción. Guarda `data.orderNumber` para identificar el pedido; es una referencia derivada del ID. Los datos de entrega se guardan en el perfil del usuario y no como copia histórica del pedido. El carrito del navegador solo se vacía cuando la compra se confirma desde la interfaz de la tienda.
 
 ### Consultar historial de pedidos
 
@@ -551,9 +530,9 @@ Prueba también estas respuestas esperadas para verificar validaciones y permiso
 | Crear producto sin imagen | `400` |
 | Enviar archivo distinto de JPG/PNG/WEBP o mayor de 20 MB | `400` |
 | Crear o promover admin sin `adminPassword` correcta | `403` |
-| Comprar sin `items`, con talla no configurada o sin stock suficiente | `400` o `409` |
+| Comprar sin `items` o sin stock suficiente | `400` o `409` |
 | Enviar tarjeta que no pasa Luhn, vencida o CVV que no tenga 3 dígitos | `400` |
-| Dividir el pago con montos que no suman el total, o usar métodos repetidos | `400` |
+| Enviar varios métodos de pago para una compra | `400` |
 | Enviar motivo vacío al inactivar un producto | `400` |
 
 Las respuestas de error usan el formato `{ "ok": false, "message": "..." }`. El carrito solo existe en el navegador; no hay rutas API para consultarlo, modificarlo o borrarlo. Para productos y usuarios la API utiliza baja lógica por `PATCH`, no borrado físico. Las rutas implementadas se definen en `backend/src/routes`.

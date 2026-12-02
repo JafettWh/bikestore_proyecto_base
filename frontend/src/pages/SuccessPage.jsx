@@ -5,7 +5,7 @@ import Button from "../components/Button";
 import InvoiceDownload from "../components/InvoiceDownload";
 import "../assets/styles.css";
 export const SuccessPage = ({ order, onNavigate }) => {
-    const orderId = order ? order.id : "BS-20261009-842";
+    const orderId = order ? order.orderNumber : "BS-20261009-842";
     const email = order ? order.email : "ciclista.premium@gmail.com";
     const total = order ? order.total : 4599000;
     const logisticsStatus = order?.logisticsStatus || "empaquetado";

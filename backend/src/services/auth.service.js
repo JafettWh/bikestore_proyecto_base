@@ -20,8 +20,7 @@ const publicUser = (row) => ({
     city: row.city,
     department: row.department,
     role: row.role,
-    status: row.status === 'active' ? 'Activo' : 'Inactivo',
-    createdAt: row.created_at
+    status: row.status === 'active' ? 'Activo' : 'Inactivo'
 });
 
 function validateEmail(email) {
@@ -36,7 +35,7 @@ async function findUserByEmail(email) {
                 u.contraseña_hash AS password_hash, u.telefono_usuario AS phone,
                 u.direccion_detallada AS address, u.barrio AS neighborhood,
                 u.ciudad AS city, u.departamento AS department,
-                u.estado_usuario AS status, u.created_at,
+                u.estado_usuario AS status,
                 r.nombre_rol AS role
          FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
          WHERE u.correo_usuario = ?`,
@@ -63,8 +62,8 @@ async function registerUser({ name, nombre, email, password, phone, acceptedTerm
     const hash = await bcrypt.hash(password, 12);
     try {
         const [result] = await pool.execute(
-            `INSERT INTO usuario (id_rol, nombre_usuario, correo_usuario, contraseña_hash, telefono_usuario, terms_accepted_at)
-             SELECT id_rol, ?, ?, ?, ?, CURRENT_TIMESTAMP FROM rol WHERE nombre_rol = 'cliente'`,
+            `INSERT INTO usuario (id_rol, nombre_usuario, correo_usuario, contraseña_hash, telefono_usuario)
+             SELECT id_rol, ?, ?, ?, ? FROM rol WHERE nombre_rol = 'cliente'`,
             [userName, normalizedEmail, hash, normalizedPhone]
         );
         return { id: result.insertId };
@@ -167,7 +166,7 @@ async function findUserById(id) {
                 u.contraseña_hash AS password_hash, u.telefono_usuario AS phone,
                 u.direccion_detallada AS address, u.barrio AS neighborhood,
                 u.ciudad AS city, u.departamento AS department,
-                u.estado_usuario AS status, u.created_at,
+                u.estado_usuario AS status,
             r.nombre_rol AS role
          FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.id_usuario = ?`,
         [id]
@@ -190,8 +189,8 @@ async function requestPasswordRecovery(email) {
     const codeHash = crypto.createHash('sha256').update(code).digest('hex');
     await pool.execute(
         `UPDATE usuario
-         SET codigo_recuperacion_hash = ?, codigo_recuperacion_vence = DATE_ADD(NOW(), INTERVAL 15 MINUTE),
-             intentos_recuperacion = 0, codigo_recuperacion_verificado_en = NULL
+         SET codigo_recuperacion_hash = ?, fecha_vencimiento = DATE_ADD(NOW(), INTERVAL 15 MINUTE),
+             intentos = 0
          WHERE id_usuario = ?`,
         [codeHash, user.id]
     );
@@ -213,8 +212,8 @@ async function requestPasswordRecovery(email) {
     } catch (error) {
         await pool.execute(
             `UPDATE usuario
-             SET codigo_recuperacion_hash = NULL, codigo_recuperacion_vence = NULL,
-                 intentos_recuperacion = 0, codigo_recuperacion_verificado_en = NULL
+             SET codigo_recuperacion_hash = NULL, fecha_vencimiento = NULL,
+                 intentos = 0
              WHERE id_usuario = ? AND codigo_recuperacion_hash = ?`,
             [user.id, codeHash]
         );
@@ -239,8 +238,8 @@ async function verifyRecoveryCode({ email, code }) {
     try {
         await connection.beginTransaction();
         const [rows] = await connection.execute(
-            `SELECT codigo_recuperacion_hash AS code_hash, intentos_recuperacion AS attempts,
-                    codigo_recuperacion_vence AS expires_at, estado_usuario AS status
+            `SELECT codigo_recuperacion_hash AS code_hash, intentos AS attempts,
+                    fecha_vencimiento AS expires_at, estado_usuario AS status
              FROM usuario WHERE id_usuario = ? FOR UPDATE`,
             [user.id]
         );
@@ -250,8 +249,8 @@ async function verifyRecoveryCode({ email, code }) {
             if (record?.code_hash && (new Date(record.expires_at) <= new Date() || record.attempts >= 5)) {
                 await connection.execute(
                     `UPDATE usuario
-                     SET codigo_recuperacion_hash = NULL, codigo_recuperacion_vence = NULL,
-                         intentos_recuperacion = 0, codigo_recuperacion_verificado_en = NULL
+                     SET codigo_recuperacion_hash = NULL, fecha_vencimiento = NULL,
+                         intentos = 0
                      WHERE id_usuario = ?`,
                     [user.id]
                 );
@@ -265,14 +264,14 @@ async function verifyRecoveryCode({ email, code }) {
             if (attempts >= 5) {
                 await connection.execute(
                     `UPDATE usuario
-                     SET codigo_recuperacion_hash = NULL, codigo_recuperacion_vence = NULL,
-                         intentos_recuperacion = 0, codigo_recuperacion_verificado_en = NULL
+                     SET codigo_recuperacion_hash = NULL, fecha_vencimiento = NULL,
+                         intentos = 0
                      WHERE id_usuario = ?`,
                     [user.id]
                 );
             } else {
                 await connection.execute(
-                    'UPDATE usuario SET intentos_recuperacion = ? WHERE id_usuario = ?',
+                    'UPDATE usuario SET intentos = ? WHERE id_usuario = ?',
                     [attempts, user.id]
                 );
             }
@@ -280,10 +279,6 @@ async function verifyRecoveryCode({ email, code }) {
             committed = true;
             throw new AppError('El código ingresado es incorrecto', 400);
         }
-        await connection.execute(
-            'UPDATE usuario SET codigo_recuperacion_verificado_en = NOW() WHERE id_usuario = ?',
-            [user.id]
-        );
         await connection.commit();
         committed = true;
         verifiedUserId = user.id;
@@ -296,7 +291,7 @@ async function verifyRecoveryCode({ email, code }) {
 
     return {
         resetToken: jwt.sign(
-            { purpose: 'password-reset', userId: verifiedUserId },
+            { purpose: 'password-reset', userId: verifiedUserId, codeHash },
             env.jwt.secret,
             { expiresIn: '10m' }
         )
@@ -318,13 +313,13 @@ async function resetPassword({ resetToken, password }) {
     try {
         await connection.beginTransaction();
         const [rows] = await connection.execute(
-            `SELECT codigo_recuperacion_hash AS code_hash, codigo_recuperacion_verificado_en AS verified_at,
-                    codigo_recuperacion_vence AS expires_at, contraseña_hash AS password_hash
+            `SELECT codigo_recuperacion_hash AS code_hash, fecha_vencimiento AS expires_at,
+                    contraseña_hash AS password_hash
              FROM usuario WHERE id_usuario = ? AND estado_usuario = 'active' FOR UPDATE`,
             [claims.userId]
         );
         const record = rows[0];
-        if (!record || !record.code_hash || !record.verified_at || new Date(record.expires_at) <= new Date()) {
+        if (!record || !record.code_hash || claims.codeHash !== record.code_hash || new Date(record.expires_at) <= new Date()) {
             throw new AppError('La verificación expiró. Solicita un nuevo código.', 400);
         }
         if (await bcrypt.compare(password, record.password_hash)) {
@@ -333,8 +328,8 @@ async function resetPassword({ resetToken, password }) {
         const hash = await bcrypt.hash(password, 12);
         await connection.execute(
             `UPDATE usuario
-             SET contraseña_hash = ?, codigo_recuperacion_hash = NULL, codigo_recuperacion_vence = NULL,
-                 intentos_recuperacion = 0, codigo_recuperacion_verificado_en = NULL
+             SET contraseña_hash = ?, codigo_recuperacion_hash = NULL, fecha_vencimiento = NULL,
+                 intentos = 0
              WHERE id_usuario = ?`,
             [hash, claims.userId]
         );

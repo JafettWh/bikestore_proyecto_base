@@ -58,7 +58,7 @@ async function pdfBase(title) {
 }
 export async function downloadInvoice(record) {
     const { doc, line } = await pdfBase("Factura / comprobante de compra");
-    line(`BikeStore · Palmira, Colombia · Referencia: ${record.id}`);
+    line(`BikeStore · Palmira, Colombia · Referencia: ${record.orderNumber || record.id}`);
     line(`Fecha: ${record.date} · Estado: ${record.status}`);
     line(`Cliente: ${record.customerName}`);
     line(`Correo: ${record.email} · Teléfono: ${record.phone || "No registrado"}`);
@@ -70,14 +70,13 @@ export async function downloadInvoice(record) {
     });
     line("Detalle de productos (precios con IVA incluido):");
     record.items.forEach((item) => {
-        line(`${item.name}${item.selectedSize ? ` · Talla ${item.selectedSize}` : ""}`);
+        line(item.name);
         line(`${item.qty} x ${formatCOP(item.price)} = ${formatCOP(item.qty * item.price)}`);
     });
     const includedTax = Math.round(record.subtotal - record.subtotal / 1.19);
     line(`Base antes de IVA: ${formatCOP(record.subtotal - includedTax)}`);
     line(`IVA incluido (19%): ${formatCOP(includedTax)}`);
     line(`Subtotal: ${formatCOP(record.subtotal)}`);
-    line(`Envío: ${formatCOP(record.shipping ?? record.total - record.subtotal)}`);
     line(`TOTAL: ${formatCOP(record.total)}`);
     line("Documento informativo. No constituye factura electrónica validada por la DIAN.");
     doc.save(`BikeStore-${record.id}.pdf`);

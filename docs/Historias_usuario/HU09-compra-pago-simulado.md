@@ -6,7 +6,7 @@
 
 | **Como** | **Quiero** | **Para** |
 | --- | --- | --- |
-| Cliente de BikeStore | revisar el resumen de mi pedido, indicar mi dirección de envío y realizar el pago simulado | formalizar mi compra y recibir la confirmación de mi pedido |
+| Cliente de BikeStore | revisar el resumen de mi pedido, confirmar mis datos de entrega y realizar un pago simulado | formalizar mi compra y recibir la confirmación de mi pedido |
 
 #### **Puntos de historia**
 
@@ -20,7 +20,7 @@
 
 | **I** | **N** | **V** | **E** | **S** | **T** |
 | --- | --- | --- | --- | --- | --- |
-| Independiente en su alcance, aunque requiere sesión iniciada (HU04) y productos en el carrito (HU07) | Negociable: los métodos de pago simulados, la distribución de los formularios y el contenido del comprobante pueden ajustarse | Valiosa: concreta la venta y deja el pedido registrado para el dashboard (HU18) | Estimable: el flujo está definido en el CU-08, con 8 pasos y 3 flujos alternos | Pequeña: abarca la compra y el pago simulado; el seguimiento posterior del pedido no está incluido. Si resulta muy extensa para un Sprint, puede dividirse al planificar | Testeable: se verifica con compras exitosas y con cada validación fallida |
+| Independiente en su alcance, aunque requiere sesión iniciada (HU04) y productos en el carrito (HU07) | Negociable: los métodos de pago simulados, la distribución de los formularios y el contenido del comprobante pueden ajustarse | Valiosa: concreta la venta y deja el pedido registrado para el dashboard (HU18) | Estimable: el flujo está definido en el CU-08 | Pequeña: abarca la compra y el pago simulado; el seguimiento posterior del pedido no está incluido | Testeable: se verifica con compras exitosas y con cada validación fallida |
 
 #### **Criterios de Aceptación**
 
@@ -36,28 +36,27 @@
 
 **Dirección de envío** *(RF-11; CU-08 pasos 3-4 y flujo alterno 4.1)*
 
-* El sistema debe solicitar la dirección de envío: nombre, correo, departamento, ciudad o municipio, dirección detallada y teléfono de contacto.
-* El sistema puede solicitar barrio, apartamento o indicaciones de entrega como información complementaria opcional y debe incluirla en el pedido.
-* El sistema debe validar que la dirección esté completa y, si faltan campos, mostrar un mensaje indicando los campos pendientes.
+* El sistema debe confirmar nombre, correo, departamento, ciudad o municipio, dirección detallada y teléfono de contacto.
+* El barrio es opcional; al confirmar la compra, los datos de entrega se actualizan en el perfil del usuario. El modelo no conserva una copia histórica de la dirección en el pedido.
+* El sistema debe validar que los datos obligatorios estén completos y, si faltan campos, mostrar un mensaje indicando los campos pendientes.
 
 **Pago simulado** *(RF-11; CU-08 pasos 4-6 y flujos alternos 6.1 y 6.2)*
 
-* El sistema debe mostrar un formulario de pago simulado que permita pagar el total con tarjeta, transferencia PSE o efectivo, o dividirlo entre dos o más métodos diferentes.
-* Para un pago dividido, el sistema debe validar que cada monto sea positivo y que la suma coincida exactamente con el total del pedido.
+* El sistema debe permitir pagar el total con un único método simulado: tarjeta, transferencia PSE o efectivo.
 * El sistema debe validar que todos los campos estén diligenciados y que su formato sea válido.
 * Si el formato es inválido, el sistema debe solicitar corregir los datos; si faltan campos, debe indicar los pendientes.
 * El pago es simulado: no se realiza ningún cobro real.
 
 **Generación del pedido** *(RF-10, RNF-06; CU-08 pasos 6-7)*
 
-* El sistema debe generar un número único para cada pedido.
-* Al procesar el pago simulado, el sistema debe registrar el pedido con su detalle (productos, cantidades y precios) y marcarlo como pagado.
+* El identificador del pedido debe ser único; el número visible se deriva como `BS-<id_pedido>`.
+* Al procesar el pago simulado, el sistema debe registrar el pedido con su detalle (productos, cantidades y precios unitarios) y marcarlo como pagado. Las tallas son información del producto y no se guardan en cada detalle.
 * Mientras se procesa el pago, el sistema no debe permitir enviarlo de nuevo.
 * Al finalizar, el carrito del cliente debe quedar sin los productos comprados.
 
 **Confirmación** *(RF-12; CU-08 paso 8)*
 
-* El sistema debe mostrar un aviso de pago exitoso con la confirmación del pedido, incluyendo su número único.
+* El sistema debe mostrar un aviso de pago exitoso con la confirmación del pedido, incluyendo el número derivado de su identificador.
 * El cliente debe poder descargar un comprobante del pedido.
 
 **Requisitos no funcionales aplicables**
@@ -68,7 +67,7 @@
 
 * **Checkout:** [CheckoutPage.jsx](../../frontend/src/pages/CheckoutPage.jsx) reúne resumen, dirección, tarjeta/PSE y confirma el pago simulado.
 * **API:** [orders.routes.js](../../backend/src/routes/orders.routes.js) requiere cliente autenticado para `POST /api/orders`.
-* **Transacción:** [orders.service.js](../../backend/src/services/orders.service.js) valida stock y tallas, registra pedido/pago/detalle y descuenta existencias.
+* **Transacción:** [orders.service.js](../../backend/src/services/orders.service.js) valida stock, actualiza el perfil de entrega, registra pedido/pago/detalle y descuenta existencias.
 * **Comprobante:** [InvoiceDownload.jsx](../../frontend/src/components/InvoiceDownload.jsx) y [documents.js](../../frontend/src/utils/documents.js) generan el PDF.
 
 #### Escenarios Gherkin
@@ -79,7 +78,7 @@
 | --- | --- |
 | **Dado que** | el cliente tiene sesión iniciada y productos en el carrito |
 | **Cuando** | revisa el resumen, ingresa una dirección completa y datos de pago válidos, y confirma |
-| **Entonces** | el sistema genera un número único de pedido, lo registra como pagado y muestra el aviso de pago exitoso con la confirmación |
+| **Entonces** | el sistema registra el pedido como pagado, deriva el número visible de su identificador y muestra el aviso de pago exitoso |
 
 | **Escenario 2** | **Compra sin haber iniciado sesión** |
 | --- | --- |
@@ -126,11 +125,11 @@
 #### Definition of Done (DoD)
 
 * [ ] Resumen del pedido con productos, cantidades y valor total
-* [ ] Formulario de dirección de envío con validación de campos completos
-* [ ] Campo opcional para barrio, apartamento o indicaciones complementarias asociado al pedido
-* [ ] Formulario de pago simulado con validación de formato y campos completos
-* [ ] Opciones de pago simulado con tarjeta y con PSE
-* [ ] Número de pedido único generado por el sistema
+* [ ] Confirmación de los datos de entrega del perfil con validación de campos obligatorios
+* [ ] Campo opcional de barrio guardado en el perfil del usuario
+* [ ] Formulario de un método de pago simulado con validación de formato y campos completos
+* [ ] Opciones de pago simulado con tarjeta, PSE y efectivo
+* [ ] Número visible derivado del identificador único del pedido
 * [ ] Pedido y detalle de pedido registrados en la base de datos con estado pagado
 * [ ] Los datos de pago simulados no se almacenan
 * [ ] Botón de pago inhabilitado mientras se procesa

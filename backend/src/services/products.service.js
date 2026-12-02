@@ -96,13 +96,13 @@ function validateProduct(data) {
 
 async function categoryIdFor(section, category, connection = pool) {
     const [rows] = await connection.execute(
-        `SELECT c.id_categoria AS id, c.id_seccion AS section_id FROM categoria c
+        `SELECT c.id_categoria AS id FROM categoria c
          JOIN seccion s ON s.id_seccion = c.id_seccion
          WHERE s.nombre_seccion = ? AND c.nombre_categoria = ?`,
         [section, category]
     );
     if (!rows.length) throw new AppError('La categoría seleccionada no existe', 400);
-    return { categoryId: rows[0].id, sectionId: rows[0].section_id };
+    return { categoryId: rows[0].id };
 }
 
 async function attachProductOptions(rows) {
@@ -111,12 +111,12 @@ async function attachProductOptions(rows) {
     const placeholders = ids.map(() => '?').join(',');
     const [[images], [sizes]] = await Promise.all([
         pool.execute(
-            `SELECT id_producto AS product_id, url_imagen AS image_url FROM imagen
-             WHERE id_producto IN (${placeholders}) ORDER BY position, id_imagen`,
+            `SELECT id_producto AS product_id, i.imagen_producto AS image_url FROM imagen_producto i
+             WHERE id_producto IN (${placeholders}) ORDER BY id_imagen`,
             ids
         ),
         pool.execute(
-            `SELECT id_producto AS product_id, nombre_talla AS name FROM talla
+            `SELECT id_producto AS product_id, t.talla_producto AS name FROM talla_producto t
              WHERE id_producto IN (${placeholders}) ORDER BY id_talla`,
             ids
         )
@@ -125,11 +125,15 @@ async function attachProductOptions(rows) {
     const sizeMap = new Map();
     for (const image of images) imageMap.set(image.product_id, [...(imageMap.get(image.product_id) || []), image.image_url]);
     for (const size of sizes) sizeMap.set(size.product_id, [...(sizeMap.get(size.product_id) || []), size.name]);
-    return rows.map((row) => mapProduct({
-        ...row,
-        gallery: imageMap.get(row.id) || [],
-        sizes: sizeMap.get(row.id) || []
-    }));
+    return rows.map((row) => {
+        const productImages = imageMap.get(row.id) || [];
+        return mapProduct({
+            ...row,
+            image_url: productImages[0] || null,
+            gallery: productImages.slice(1),
+            sizes: sizeMap.get(row.id) || []
+        });
+    });
 }
 
 async function listProducts({ search = '', section = '', category = '', categoryId = '', status = '', sort = '' } = {}, admin = false) {
@@ -158,12 +162,12 @@ async function listProducts({ search = '', section = '', category = '', category
     const [rows] = await pool.execute(
         `SELECT p.id_producto AS id, p.nombre_producto AS name, p.descripcion_general AS description,
                 p.especificaciones_tecnicas AS technical_specs, p.precio_producto AS price, p.stock,
-                p.imagen_producto AS image_url, p.etiqueta, p.estado_producto AS status,
+                p.etiqueta, p.estado_producto AS status,
                 p.motivo_inactivacion AS inactivation_reason,
                 c.id_categoria AS category_id, c.nombre_categoria AS category, s.nombre_seccion AS section
          FROM producto p
          JOIN categoria c ON c.id_categoria = p.id_categoria
-         JOIN seccion s ON s.id_seccion = p.id_seccion
+         JOIN seccion s ON s.id_seccion = c.id_seccion
          ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
          ORDER BY ${ordering}`,
         params
@@ -176,11 +180,11 @@ async function getProduct(id, admin = false) {
     const [rows] = await pool.execute(
         `SELECT p.id_producto AS id, p.nombre_producto AS name, p.descripcion_general AS description,
             p.especificaciones_tecnicas AS technical_specs, p.precio_producto AS price, p.stock,
-            p.imagen_producto AS image_url, p.etiqueta, p.estado_producto AS status,
+            p.etiqueta, p.estado_producto AS status,
             p.motivo_inactivacion AS inactivation_reason,
             c.id_categoria AS category_id, c.nombre_categoria AS category, s.nombre_seccion AS section
          FROM producto p JOIN categoria c ON c.id_categoria = p.id_categoria
-         JOIN seccion s ON s.id_seccion = p.id_seccion
+         JOIN seccion s ON s.id_seccion = c.id_seccion
          WHERE p.id_producto = ? ${admin ? '' : "AND p.estado_producto = 'active'"}`,
         [id]
     );
@@ -203,7 +207,7 @@ async function createProduct(data, fileNames = []) {
     let productId;
     try {
         const validated = validateProduct(data);
-        const { categoryId, sectionId } = await categoryIdFor(data.section, data.category);
+        const { categoryId } = await categoryIdFor(data.section, data.category);
         const uploadedImages = fileNames.map((fileName) => `/uploads/${fileName}`);
         const requestedImages = [...new Set([...arrayValue(data.gallery), ...uploadedImages])];
         const image = data.image || uploadedImages[0] || requestedImages[0] || null;
@@ -212,33 +216,29 @@ async function createProduct(data, fileNames = []) {
         await connection.beginTransaction();
         const [result] = await connection.execute(
                         `INSERT INTO producto
-                         (id_seccion, id_categoria, nombre_producto, descripcion_general, especificaciones_tecnicas,
-                            precio_producto, stock, imagen_producto, etiqueta)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                         (id_categoria, nombre_producto, descripcion_general, especificaciones_tecnicas,
+                            precio_producto, stock, etiqueta)
+                         VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
-                sectionId,
                 categoryId,
                 validated.name,
                 validated.description,
                 specifications(data.technicalSpecs ?? data.specs),
                 validated.price,
                 validated.stock,
-                image,
                 data.etiqueta?.trim() || null
             ]
         );
         productId = result.insertId;
-        for (const [position, imageUrl] of requestedImages.filter((url) => url && url !== image).entries()) {
-            if (imageUrl) {
-                await connection.execute(
-                    'INSERT INTO imagen (id_producto, url_imagen, position) VALUES (?, ?, ?)',
-                    [productId, imageUrl, position]
-                );
-            }
+        for (const imageUrl of [image, ...requestedImages.filter((url) => url && url !== image)]) {
+            await connection.execute(
+                'INSERT INTO imagen_producto (id_producto, imagen_producto) VALUES (?, ?)',
+                [productId, imageUrl]
+            );
         }
         for (const size of arrayValue(data.sizes)) {
             if (typeof size === 'string' && size.trim()) {
-                await connection.execute('INSERT INTO talla (id_producto, nombre_talla) VALUES (?, ?)', [productId, size.trim()]);
+                await connection.execute('INSERT INTO talla_producto (id_producto, talla_producto) VALUES (?, ?)', [productId, size.trim()]);
             }
         }
         await connection.commit();
@@ -260,9 +260,9 @@ async function updateProduct(id, data, fileNames = []) {
         const current = await getProduct(id, true);
         const merged = { ...current, ...data };
         const validated = validateProduct(merged);
-        const { categoryId, sectionId } = await categoryIdFor(merged.section, merged.category);
+        const { categoryId } = await categoryIdFor(merged.section, merged.category);
         const image = data.image || fileNames[0] && `/uploads/${fileNames[0]}` || current.image;
-        const galleryChanged = data.gallery !== undefined || fileNames.length > 0;
+        const galleryChanged = data.gallery !== undefined || data.image !== undefined || fileNames.length > 0;
         const updatedGallery = [...new Set([
             ...arrayValue(data.gallery),
             ...fileNames.map((fileName) => `/uploads/${fileName}`)
@@ -270,37 +270,35 @@ async function updateProduct(id, data, fileNames = []) {
         connection = await pool.getConnection();
         await connection.beginTransaction();
         await connection.execute(
-            `UPDATE producto SET id_seccion = ?, id_categoria = ?, nombre_producto = ?, descripcion_general = ?,
-             especificaciones_tecnicas = ?, precio_producto = ?, stock = ?, imagen_producto = ?, etiqueta = ?
+            `UPDATE producto SET id_categoria = ?, nombre_producto = ?, descripcion_general = ?,
+             especificaciones_tecnicas = ?, precio_producto = ?, stock = ?, etiqueta = ?
              WHERE id_producto = ?`,
             [
-                sectionId,
                 categoryId,
                 validated.name,
                 validated.description,
                 specifications(merged.technicalSpecs ?? merged.specs),
                 validated.price,
                 validated.stock,
-                image || null,
                 merged.etiqueta?.trim() || null,
                 id
             ]
         );
         if (data.sizes !== undefined) {
             const sizes = arrayValue(data.sizes);
-            await connection.execute('DELETE FROM talla WHERE id_producto = ?', [id]);
+            await connection.execute('DELETE FROM talla_producto WHERE id_producto = ?', [id]);
             for (const size of sizes) {
                 if (typeof size === 'string' && size.trim()) {
-                    await connection.execute('INSERT INTO talla (id_producto, nombre_talla) VALUES (?, ?)', [id, size.trim()]);
+                    await connection.execute('INSERT INTO talla_producto (id_producto, talla_producto) VALUES (?, ?)', [id, size.trim()]);
                 }
             }
         }
         if (galleryChanged) {
-            await connection.execute('DELETE FROM imagen WHERE id_producto = ?', [id]);
-            for (const [position, imageUrl] of updatedGallery.entries()) {
+            await connection.execute('DELETE FROM imagen_producto WHERE id_producto = ?', [id]);
+            for (const imageUrl of [image, ...updatedGallery].filter(Boolean)) {
                 await connection.execute(
-                    'INSERT INTO imagen (id_producto, url_imagen, position) VALUES (?, ?, ?)',
-                    [id, imageUrl, position]
+                    'INSERT INTO imagen_producto (id_producto, imagen_producto) VALUES (?, ?)',
+                    [id, imageUrl]
                 );
             }
         }

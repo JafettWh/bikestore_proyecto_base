@@ -8,7 +8,6 @@ import { asset } from "../config/env";
 import "../assets/styles.css";
 export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
     const [selectedPhoto, setSelectedPhoto] = useState(product.image);
-    const [selectedSize, setSelectedSize] = useState(product.sizes ? product.sizes[0] : undefined);
     const [quantity, setQuantity] = useState(1);
     const isOutOfStock = product.stock <= 0;
     const photos = [...new Set([product.image, ...(product.gallery || [])].filter(Boolean))];
@@ -18,12 +17,12 @@ export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
     const handleAddToCart = () => {
         if (isOutOfStock)
             return;
-        onAddToCart(product, quantity, selectedSize);
+        onAddToCart(product, quantity);
     };
     const handleBuyNow = () => {
         if (isOutOfStock)
             return;
-        onAddToCart(product, quantity, selectedSize);
+        onAddToCart(product, quantity);
         onNavigate("checkout");
     };
     return (<main className="product-detail-main-1">
@@ -97,20 +96,15 @@ export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
             {product.description}
           </p>
 
-          {/* Selector de Tallas si aplica */}
+          {/* Tallas disponibles del producto */}
           {product.sizes && product.sizes.length > 0 && (<div className="product-detail-div-10">
               <div className="product-detail-div-11">
                 <span className="product-detail-span-8">
-                  Selecciona tu talla:
+                  Tallas disponibles:
                 </span>
-    
               </div>
               <div className="product-detail-div-12">
-                {product.sizes.map((s) => (<button key={s} type="button" onClick={() => setSelectedSize(s)} className={`product-detail-button-4 ${selectedSize === s
-                    ? "product-detail-button-5"
-                    : "product-detail-button-6"}`}>
-                    {s}
-                  </button>))}
+                {product.sizes.map((size) => <span key={size} className="product-detail-button-6">{size}</span>)}
               </div>
             </div>)}
 

@@ -30,10 +30,10 @@ async function listUsers({ search = '', status = '' } = {}) {
         `SELECT u.id_usuario AS id, u.nombre_usuario AS name, u.correo_usuario AS email,
             u.telefono_usuario AS phone, u.direccion_detallada AS address,
             u.barrio AS neighborhood, u.ciudad AS city, u.departamento AS department,
-                u.estado_usuario AS status, u.created_at, r.nombre_rol AS role
+                u.estado_usuario AS status, r.nombre_rol AS role
          FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
          ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
-         ORDER BY u.created_at DESC`,
+         ORDER BY u.id_usuario DESC`,
         params
     );
     return rows.map(publicUser);
