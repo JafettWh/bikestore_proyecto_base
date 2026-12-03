@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+docs
+.api-request
+iniciar.bat
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+backend/uploads
+**/*.log
+**/coverage
+.vscode
+.idea

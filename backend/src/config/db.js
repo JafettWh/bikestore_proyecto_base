@@ -8,7 +8,9 @@ const pool = mysql.createPool({
     password: env.db.password,
     database: env.db.database,
     waitForConnections: true,
-    connectionLimit: 10
+    connectionLimit: 10,
+    // MySQL 8.4 uses caching_sha2_password; allow key retrieval on the private Compose network.
+    allowPublicKeyRetrieval: true
 });
 
 module.exports = pool;

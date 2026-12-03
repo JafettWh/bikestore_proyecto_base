@@ -1,0 +1,96 @@
+# BikeStore: MySQL + API (Express) + Frontend (Nginx) + Cloudflare Tunnel opcional.
+#
+#   Local:            docker compose up -d --build            -> http://localhost:8080
+#   Túnel de prueba:  docker compose --profile quick up -d    -> URL en los logs
+#   Túnel con dominio:docker compose --profile tunnel up -d
+
+name: bikestore
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: bikestore
+      MYSQL_USER: bikestore_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      TZ: America/Bogota
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db_data:/var/lib/mysql
+      # Solo se ejecuta la primera vez (volumen vacío). Ya incluye el esquema final.
+      - ./sql/bikestore.sql:/docker-entrypoint-initdb.d/01-bikestore.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: bikestore_app
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: bikestore
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (mínimo 32 caracteres) en .env}
+      JWT_EXPIRES_IN: 2h
+      CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Administrador BikeStore}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?Define SEED_ADMIN_EMAIL en .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Define SEED_ADMIN_PASSWORD en .env}
+      ADMIN_CREATION_PASSWORD: ${ADMIN_CREATION_PASSWORD:?Define ADMIN_CREATION_PASSWORD en .env}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - uploads:/app/backend/uploads
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Solo accesible desde este equipo; el túnel entra por la red interna de Docker.
+      - "127.0.0.1:8080:80"
+
+  # Opción A: túnel temporal, sin cuenta ni dominio (solo pruebas).
+  cloudflared-quick:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://frontend:80
+    depends_on:
+      - frontend
+
+  # Opción B: túnel permanente con dominio propio en Cloudflare.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Define TUNNEL_TOKEN en .env}
+    depends_on:
+      - frontend
+
+volumes:
+  db_data:
+  uploads:
