@@ -42,7 +42,10 @@
 
 **Pago simulado** *(RF-11; CU-08 pasos 4-6 y flujos alternos 6.1 y 6.2)*
 
-* El sistema debe permitir pagar el total con un único método simulado: tarjeta, transferencia PSE o efectivo.
+* El sistema debe permitir pagar el total con uno, dos o tres métodos simulados: tarjeta, transferencia PSE o efectivo.
+* El sistema muestra el precio base, el IVA del 19% y el total de la compra.
+* El cliente puede elegir entre pagar con un único método o dividir el pago entre dos o tres métodos; la suma de los importes debe ser exactamente igual al total.
+* Cuando se selecciona más de un método, la suma de sus importes debe ser exactamente igual al total del pedido.
 * El sistema debe validar que todos los campos estén diligenciados y que su formato sea válido.
 * Si el formato es inválido, el sistema debe solicitar corregir los datos; si faltan campos, debe indicar los pendientes.
 * El pago es simulado: no se realiza ningún cobro real.
@@ -127,7 +130,7 @@
 * [ ] Resumen del pedido con productos, cantidades y valor total
 * [ ] Confirmación de los datos de entrega del perfil con validación de campos obligatorios
 * [ ] Campo opcional de barrio guardado en el perfil del usuario
-* [ ] Formulario de un método de pago simulado con validación de formato y campos completos
+* [ ] Formulario de uno o varios métodos de pago simulados con validación de formato y campos completos
 * [ ] Opciones de pago simulado con tarjeta, PSE y efectivo
 * [ ] Número visible derivado del identificador único del pedido
 * [ ] Pedido y detalle de pedido registrados en la base de datos con estado pagado

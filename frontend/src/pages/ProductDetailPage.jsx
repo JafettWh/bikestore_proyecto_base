@@ -9,21 +9,23 @@ import "../assets/styles.css";
 export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
     const [selectedPhoto, setSelectedPhoto] = useState(product.image);
     const [quantity, setQuantity] = useState(1);
+    const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || null);
     const isOutOfStock = product.stock <= 0;
+    const productPriceInCents = Math.round(Number(product.price) * 100);
+    const productTax = Math.round(productPriceInCents * 0.19) / 100;
+    const productTotal = (productPriceInCents + Math.round(productPriceInCents * 0.19)) / 100;
     const photos = [...new Set([product.image, ...(product.gallery || [])].filter(Boolean))];
     useEffect(() => {
         setSelectedPhoto(product.image);
+        setSelectedSize(product.sizes?.[0] || null);
     }, [product.id, product.image]);
     const handleAddToCart = () => {
-        if (isOutOfStock)
-            return;
-        onAddToCart(product, quantity);
+        if (isOutOfStock) return false;
+        onAddToCart(product, quantity, selectedSize);
+        return true;
     };
     const handleBuyNow = () => {
-        if (isOutOfStock)
-            return;
-        onAddToCart(product, quantity);
-        onNavigate("checkout");
+        if (handleAddToCart()) onNavigate("checkout");
     };
     return (<main className="product-detail-main-1">
       {/* Migas de Pan */}
@@ -77,9 +79,6 @@ export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
             <span className="product-detail-span-3">
               {formatCOP(product.price)}
             </span>
-            <span className="product-detail-span-4">
-              IVA del 19% Incluido
-            </span>
           </div>
 
           {/* Estado de Existencias (CU-02 paso 4 y alterno 4.1) */}
@@ -102,9 +101,20 @@ export const ProductDetailPage = ({ product, onAddToCart, onNavigate, }) => {
                 <span className="product-detail-span-8">
                   Tallas disponibles:
                 </span>
+                {selectedSize && <span className="product-detail-span-9">Talla seleccionada: {selectedSize}</span>}
               </div>
               <div className="product-detail-div-12">
-                {product.sizes.map((size) => <span key={size} className="product-detail-button-6">{size}</span>)}
+                {product.sizes.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={selectedSize === size}
+                    onClick={() => setSelectedSize(size)}
+                    className={`product-detail-button-4 ${selectedSize === size ? "product-detail-button-5" : "product-detail-button-6"}`}
+                  >
+                    {size}
+                  </button>
+                ))}
               </div>
             </div>)}
 

@@ -1,7 +1,8 @@
 const pool = require('../config/db');
 const AppError = require('../utils/AppError');
 const { validateFullName, validatePhone, validateDeliveryAddress } = require('../utils/customer-data');
-const { validatePaymentMethod } = require('../utils/payment-method');
+const { validatePayments, validatePaymentTotal } = require('../utils/payment-method');
+const { calculateCheckoutTotal } = require('../utils/money');
 
 function validateCheckout(data) {
     const name = validateFullName(data.name);
@@ -11,8 +12,8 @@ function validateCheckout(data) {
     }
     const phone = validatePhone(data.phone, true);
     const deliveryAddress = validateDeliveryAddress(data, { required: true, strictCity: true });
-    const { method: paymentMethod, bankName } = validatePaymentMethod(data);
-    if (paymentMethod === 'card') {
+    const payments = validatePayments(data);
+    if (payments.some((payment) => payment.method === 'card')) {
         const digits = String(data.cardNumber || '');
         if (!/^\d{13,19}$/.test(digits) || /^(\d)\1+$/.test(digits)) {
             throw new AppError('El número de la tarjeta simulada no es válido', 400);
@@ -41,14 +42,11 @@ function validateCheckout(data) {
             throw new AppError('El CVV/CVC debe contener exactamente 3 números', 400);
         }
     }
-    return { name, email, phone, ...deliveryAddress, paymentMethod, bankName };
+    return { name, email, phone, ...deliveryAddress, payments };
 }
 
 async function createOrder(userId, data) {
     const checkout = validateCheckout(data);
-    if (Object.prototype.hasOwnProperty.call(data, 'payments')) {
-        throw new AppError('Selecciona un único método de pago para el pedido', 400);
-    }
     if (!Array.isArray(data.items) || !data.items.length || data.items.length > 100) {
         throw new AppError('El carrito está vacío o contiene demasiados productos', 400);
     }
@@ -99,8 +97,13 @@ async function createOrder(userId, data) {
             }
         }
 
-        const subtotal = items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
-        const total = subtotal;
+        const subtotalInCents = items.reduce(
+            (sum, item) => sum + Math.round(Number(item.price) * 100) * Number(item.quantity),
+            0
+        );
+        const totalInCents = calculateCheckoutTotal(subtotalInCents);
+        const total = totalInCents / 100;
+        const payments = validatePaymentTotal(checkout.payments, total);
         const [users] = await connection.execute(
             `SELECT id_usuario FROM usuario
              WHERE id_usuario = ? AND estado_usuario = 'active' FOR UPDATE`,
@@ -143,11 +146,13 @@ async function createOrder(userId, data) {
             );
             if (!result.affectedRows) throw new AppError('El stock cambió durante la compra; revisa tu carrito', 409);
         }
-        await connection.execute(
-            `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
-             VALUES (?, ?, ?, ?)`,
-            [orderId, total, checkout.paymentMethod, checkout.bankName]
-        );
+        for (const payment of payments) {
+            await connection.execute(
+                `INSERT INTO pago (id_pedido, valor_pago, metodo_pago, banco_origen)
+                 VALUES (?, ?, ?, ?)`,
+                [orderId, payment.amount, payment.method, payment.bankName]
+            );
+        }
         await connection.commit();
     } catch (error) {
         await connection.rollback();
@@ -190,11 +195,24 @@ async function getOrder(id, userId) {
          FROM pago WHERE id_pedido = ? ORDER BY id_pago`,
         [id]
     );
-    const paymentTotal = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const paymentTotalInCents = payments.reduce(
+        (sum, payment) => sum + Math.round(Number(payment.amount) * 100),
+        0
+    );
+    const paymentTotal = paymentTotalInCents / 100;
     if (order.status === 'paid' && !payments.length) {
         throw new AppError('El pedido pagado no tiene pagos registrados', 500);
     }
-    const subtotal = items.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
+    const [orderTotals] = await pool.execute(
+        `SELECT SUM(oi.cantidad * oi.precio_unitario) AS subtotal,
+                SUM(oi.cantidad * oi.precio_unitario)
+                  + ROUND(SUM(oi.cantidad * oi.precio_unitario) * 0.19, 0) AS total
+         FROM detalle_pedido oi
+         INNER JOIN producto p ON p.id_producto = oi.id_producto
+         WHERE oi.id_pedido = ?`,
+        [id]
+    );
+    const calculatedTotal = Number(orderTotals[0]?.total || 0);
     const orderNumber = `BS-${order.id}`;
     const paymentMethod = payments.length > 1 ? 'mixed' : payments[0]?.method || null;
     return {
@@ -220,9 +238,8 @@ async function getOrder(id, userId) {
             price: Number(item.price),
             qty: Number(item.qty)
         })),
-        subtotal,
-        total: paymentTotal,
-        tax: Math.round(subtotal * 0.19),
+        subtotal: Number(orderTotals[0]?.subtotal || 0),
+        total: paymentTotal === calculatedTotal ? calculatedTotal : paymentTotal,
         status: order.status === 'paid' ? 'Pagado' : 'Cancelado',
         logisticsStatus: order.logistics_status,
         createdAt: order.created_at,

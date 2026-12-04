@@ -68,15 +68,14 @@ export async function downloadInvoice(record) {
         const bank = payment.bankName ? ` · ${payment.bankName}` : "";
         line(`- ${getPaymentMethodLabel(payment.method)}: ${formatCOP(payment.amount)}${bank}`);
     });
-    line("Detalle de productos (precios con IVA incluido):");
+    line("Detalle de productos (precios base):");
     record.items.forEach((item) => {
         line(item.name);
         line(`${item.qty} x ${formatCOP(item.price)} = ${formatCOP(item.qty * item.price)}`);
     });
-    const includedTax = Math.round(record.subtotal - record.subtotal / 1.19);
-    line(`Base antes de IVA: ${formatCOP(record.subtotal - includedTax)}`);
-    line(`IVA incluido (19%): ${formatCOP(includedTax)}`);
-    line(`Subtotal: ${formatCOP(record.subtotal)}`);
+    const tax = Math.max(0, Number(record.total || 0) - Number(record.subtotal || 0));
+    line(`Precio base de productos: ${formatCOP(record.subtotal)}`);
+    line(`IVA (19%): ${formatCOP(tax)}`);
     line(`TOTAL: ${formatCOP(record.total)}`);
     line("Documento informativo. No constituye factura electrónica validada por la DIAN.");
     doc.save(`BikeStore-${record.id}.pdf`);

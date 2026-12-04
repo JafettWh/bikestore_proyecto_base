@@ -78,10 +78,10 @@ export const TermsModal = ({ isOpen, onClose, onAccept }) => {
           <article className="terms-modal-section">
             <h4>3. Precios, Moneda y Medios de Pago</h4>
             <p>
-              Todos los precios exhibidos están expresados en Pesos Colombianos
-              (COP) e incluyen los impuestos de ley (IVA). Los pagos se procesan a
-              través de pasarelas electrónicas certificadas bajo protocolos de
-              cifrado SSL mediante PSE, tarjetas de crédito y transferencias bancarias.
+              Los precios de los productos se muestran en Pesos Colombianos
+              (COP). Antes de confirmar, la plataforma informa el total final de
+              la compra. Los pagos simulados están disponibles con PSE, tarjetas
+              y efectivo.
             </p>
           </article>
 

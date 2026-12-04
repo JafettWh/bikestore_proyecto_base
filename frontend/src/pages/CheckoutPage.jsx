@@ -41,6 +41,11 @@ const PAYMENT_METHODS = [
     { value: "cash", label: "Efectivo" },
 ];
 
+const PAYMENT_MODES = [
+    { value: "single", label: "Un único pago" },
+    { value: "split", label: "Dividir pago" },
+];
+
 export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const { items, subtotal, tax, total, clearCart } = useCart();
     const { token, currentUser } = useAuth();
@@ -51,7 +56,9 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [phone, setPhone] = useState("");
     const [department, setDepartment] = useState("");
     const [city, setCity] = useState("");
-    const [paymentMethod, setPaymentMethod] = useState("card");
+    const [paymentMode, setPaymentMode] = useState("single");
+    const [selectedMethods, setSelectedMethods] = useState(["card"]);
+    const [paymentAmounts, setPaymentAmounts] = useState({});
     const [isProcessing, setIsProcessing] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
     // Datos simulados de tarjeta
@@ -61,7 +68,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const [bankName, setBankName] = useState("");
     // Lista de ciudades dinámicas según departamento
     const availableCities = colombiaLocations[department] || [];
-    const activePaymentMethods = [paymentMethod];
+    const activePaymentMethods = selectedMethods;
 
     useEffect(() => {
         if (!currentUser) return;
@@ -77,6 +84,38 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
     const handleDepartmentChange = (newDept) => {
         setDepartment(newDept);
         setCity("");
+    };
+    const handlePaymentModeChange = (mode) => {
+        if (mode === paymentMode) return;
+        setPaymentMode(mode);
+        setSelectedMethods(mode === "single" ? [selectedMethods[0] || "card"] : []);
+        setPaymentAmounts({});
+    };
+    const handlePaymentMethodChange = (method) => {
+        if (paymentMode === "single") {
+            setSelectedMethods([method]);
+            setPaymentAmounts({});
+            return;
+        }
+
+        const next = selectedMethods.includes(method)
+            ? selectedMethods.filter((value) => value !== method)
+            : [...selectedMethods, method];
+        if (next.length > PAYMENT_METHODS.length) return;
+
+        const totalInCents = Math.round(total * 100);
+        const amounts = {};
+        if (next.length >= 2) {
+            const baseAmount = Math.floor(totalInCents / next.length);
+            let remainder = totalInCents - baseAmount * next.length;
+            next.forEach((value) => {
+                const amountInCents = baseAmount + (remainder > 0 ? 1 : 0);
+                remainder -= remainder > 0 ? 1 : 0;
+                amounts[value] = (amountInCents / 100).toFixed(2);
+            });
+        }
+        setSelectedMethods(next);
+        setPaymentAmounts(amounts);
     };
     // Si no hay productos en el carrito
     if (items.length === 0) {
@@ -120,6 +159,10 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             setCheckoutError("El barrio o las indicaciones no pueden superar 120 caracteres.");
             return;
         }
+        if (paymentMode === "split" && activePaymentMethods.length < 2) {
+            setCheckoutError("Selecciona al menos dos métodos para dividir el pago.");
+            return;
+        }
         if (activePaymentMethods.includes("card")) {
             if (!isValidCardNumber(cardNumber)) {
                 setCheckoutError("Ingresa un número de tarjeta válido de 13 a 19 dígitos.");
@@ -138,6 +181,26 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
             setCheckoutError("Selecciona el banco para continuar con la transferencia.");
             return;
         }
+        const payments = activePaymentMethods.map((method) => ({
+            method,
+            amount: activePaymentMethods.length === 1 ? total : Number(paymentAmounts[method]),
+            ...(method === "pse" ? { bankName } : {}),
+        }));
+        const paymentTotalInCents = payments.reduce((sum, payment) => {
+            if (!Number.isFinite(payment.amount) || payment.amount <= 0
+                || Math.abs(payment.amount * 100 - Math.round(payment.amount * 100)) > 1e-6) {
+                return Number.NaN;
+            }
+            return sum + Math.round(payment.amount * 100);
+        }, 0);
+        if (!Number.isFinite(paymentTotalInCents)) {
+            setCheckoutError("Ingresa un importe válido para cada método de pago.");
+            return;
+        }
+        if (paymentTotalInCents !== Math.round(total * 100)) {
+            setCheckoutError("Los importes de los métodos de pago deben sumar exactamente el total del pedido.");
+            return;
+        }
         setIsProcessing(true);
         try {
             const { data: newOrder } = await apiRequest("/orders", {
@@ -151,7 +214,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                     phone,
                     department,
                     city,
-                    paymentMethod,
+                    payments,
                     cardNumber,
                     expiry,
                     cvv,
@@ -251,19 +314,66 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
               Método de Pago
             </h2>
 
+            <div className="checkout-payment-modes" role="group" aria-label="Tipo de pago">
+              {PAYMENT_MODES.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  aria-pressed={paymentMode === mode.value}
+                  onClick={() => handlePaymentModeChange(mode.value)}
+                  className={`checkout-button-1 ${paymentMode === mode.value ? "checkout-button-2" : "checkout-button-3"}`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+
             <div className="checkout-payment-methods">
               {PAYMENT_METHODS.map((method) => (
                 <button
                   key={method.value}
                   type="button"
-                  aria-pressed={paymentMethod === method.value}
-                  onClick={() => setPaymentMethod(method.value)}
-                  className={`checkout-button-1 ${paymentMethod === method.value ? "checkout-button-2" : "checkout-button-3"}`}
+                  aria-pressed={selectedMethods.includes(method.value)}
+                  onClick={() => handlePaymentMethodChange(method.value)}
+                  className={`checkout-button-1 ${selectedMethods.includes(method.value) ? "checkout-button-2" : "checkout-button-3"}`}
                 >
                   {method.label}
                 </button>
               ))}
             </div>
+
+            {paymentMode === "split" && activePaymentMethods.length < 2 && (
+              <p className="checkout-payment-cash">
+                Selecciona dos o tres métodos de pago para repartir el total.
+              </p>
+            )}
+
+            {activePaymentMethods.length > 1 && (
+              <div className="checkout-payment-parts">
+                {activePaymentMethods.map((methodValue) => {
+                  const method = PAYMENT_METHODS.find((option) => option.value === methodValue);
+                  return (
+                    <label className="checkout-payment-field" key={methodValue}>
+                      {method.label} · Importe
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                        value={paymentAmounts[methodValue] || ""}
+                        onChange={(event) => setPaymentAmounts((current) => ({
+                          ...current,
+                          [methodValue]: event.target.value,
+                        }))}
+                      />
+                    </label>
+                  );
+                })}
+                <p className="checkout-payment-cash">
+                  La suma de los importes debe ser {formatCOP(total)}.
+                </p>
+              </div>
+            )}
 
             {activePaymentMethods.includes("card") && (<div className="checkout-div-7">
                 <div className="checkout-div-8">
@@ -326,6 +436,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
                   </h4>
                   <div className="checkout-div-14">
                     <span>Cantidad: {item.qty}</span>
+                    {item.selectedSize && <span>Talla: {item.selectedSize}</span>}
                   </div>
                   <span className="checkout-span-5">
                     {formatCOP(item.price * item.qty)}
@@ -336,11 +447,11 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, }) => {
 
           <div className="checkout-div-15">
             <div className="checkout-div-16">
-              <span className="checkout-p-3">Subtotal:</span>
+              <span className="checkout-p-3">Precio base:</span>
               <span className="checkout-span-6">{formatCOP(subtotal)}</span>
             </div>
             <div className="checkout-div-16">
-              <span className="checkout-p-3">Impuestos (19% IVA):</span>
+              <span className="checkout-p-3">IVA (19%):</span>
               <span className="checkout-p-3">{formatCOP(tax)}</span>
             </div>
             <div className="checkout-div-17">

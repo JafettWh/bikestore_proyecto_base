@@ -1525,6 +1525,9 @@ footer{background:#141512;color:#a2a39e;padding:65px max(24px,calc((100vw - 1400
   .checkout-payment-methods {
     @apply grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5;
   }
+  .checkout-payment-modes {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5;
+  }
   .checkout-payment-parts {
     @apply space-y-3 mb-5;
   }
@@ -1771,6 +1774,12 @@ footer{background:#141512;color:#a2a39e;padding:65px max(24px,calc((100vw - 1400
   }
   .product-detail-span-3 {
     @apply font-['Barlow_Condensed'] font-bold text-3xl sm:text-4xl text-[#11120f];
+  }
+  .product-detail-price-breakdown {
+    @apply grid grid-cols-2 gap-x-4 gap-y-1 max-w-xs mb-5 text-xs text-[#6d6f69];
+  }
+  .product-detail-price-breakdown strong {
+    @apply text-[#11120f];
   }
   .product-detail-span-4 {
     @apply text-xs text-[#167648] font-semibold bg-[#dff4e9] px-2 py-0.5 rounded-sm;

@@ -59,6 +59,8 @@ export default function OrderDetailsModal({ order, onClose }) {
 
   const logisticsStatus = order.logisticsStatus || "empaquetado";
   const lines = order.items || [];
+  const subtotal = Number(order.subtotal || 0);
+  const tax = Math.max(0, Number(order.total || 0) - subtotal);
 
   return (
     <div
@@ -119,7 +121,8 @@ export default function OrderDetailsModal({ order, onClose }) {
               ))}
             </div>
             <div className="order-modal-totals">
-              <div><span>Subtotal</span><strong>{formatCOP(order.subtotal || 0)}</strong></div>
+              <div><span>Precio base de productos</span><strong>{formatCOP(subtotal)}</strong></div>
+              <div><span>IVA (19%)</span><strong>{formatCOP(tax)}</strong></div>
               <div className="order-modal-total"><span>Total pagado</span><strong>{formatCOP(order.total || 0)}</strong></div>
             </div>
           </section>

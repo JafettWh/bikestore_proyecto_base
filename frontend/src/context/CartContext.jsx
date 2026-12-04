@@ -12,14 +12,15 @@ function readCart(key) {
     const products = new Map();
     for (const item of items) {
       if (!item || item.id === undefined) continue;
-      const cartItemId = String(item.id);
+      const selectedSize = item.selectedSize == null ? undefined : String(item.selectedSize);
+      const cartItemId = selectedSize ? `${item.id}::${selectedSize}` : String(item.id);
       const existing = products.get(cartItemId);
       const quantity = Number(item.qty) + Number(existing?.qty || 0);
       products.set(cartItemId, {
         ...item,
         cartItemId,
         qty: Math.min(quantity, Number(item.stock)),
-        selectedSize: undefined,
+        selectedSize,
       });
     }
     return [...products.values()];
@@ -53,7 +54,17 @@ function mergeCartItems(savedItems, guestItems) {
       qty: Math.min(requestedQty, Number(saved.stock)),
     });
   }
-  return [...merged.values()];
+  const quantitiesByProduct = new Map();
+  return [...merged.values()].reduce((items, item) => {
+    const productId = String(item.id);
+    const available = Math.max(0, Number(item.stock) - (quantitiesByProduct.get(productId) || 0));
+    const quantity = Math.min(Number(item.qty), available);
+    if (quantity > 0) {
+      quantitiesByProduct.set(productId, (quantitiesByProduct.get(productId) || 0) + quantity);
+      items.push({ ...item, qty: quantity });
+    }
+    return items;
+  }, []);
 }
 
 export const CartProvider = ({ children }) => {
@@ -117,7 +128,7 @@ export const CartProvider = ({ children }) => {
     setStorageKey(key);
   };
 
-  const addItem = async (product, quantity = 1) => {
+  const addItem = async (product, quantity = 1, selectedSize) => {
     if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1) {
       return { success: false, message: "La cantidad debe ser un entero mayor a cero." };
     }
@@ -125,15 +136,24 @@ export const CartProvider = ({ children }) => {
       return { success: false, message: "El producto no tiene existencias." };
     }
 
-    const cartItemId = String(product.id);
+    const normalizedSize = selectedSize == null ? undefined : String(selectedSize);
+    const cartItemId = normalizedSize ? `${product.id}::${normalizedSize}` : String(product.id);
     const existing = items.find((item) => item.cartItemId === cartItemId);
+    const otherQuantity = items.reduce((sum, item) => (
+      String(item.id) === String(product.id) && item.cartItemId !== cartItemId
+        ? sum + Number(item.qty)
+        : sum
+    ), 0);
     const requestedQuantity = Number(existing?.qty || 0) + Number(quantity);
-    const updatedQuantity = Math.min(requestedQuantity, Number(product.stock));
+    const updatedQuantity = Math.min(requestedQuantity, Number(product.stock) - otherQuantity);
+    if (updatedQuantity < 1) {
+      return { success: false, message: `Máximo disponible: ${Math.max(0, Number(product.stock) - otherQuantity)} unidades.` };
+    }
     const cartItem = {
       ...product,
       cartItemId,
       qty: updatedQuantity,
-      selectedSize: undefined,
+      selectedSize: normalizedSize,
     };
     setItems((current) => existing
       ? current.map((item) => item.cartItemId === cartItemId ? cartItem : item)
@@ -151,7 +171,15 @@ export const CartProvider = ({ children }) => {
     if (!target) return { success: false, message: "Producto no encontrado en el carrito." };
     const quantity = target.qty + delta;
     if (quantity < 1) return { success: false, message: "La cantidad mínima es una unidad." };
-    if (quantity > target.stock) return { success: false, message: `Máximo disponible: ${target.stock} unidades.` };
+    const otherQuantity = items.reduce((sum, item) => (
+      String(item.id) === String(target.id) && item.cartItemId !== id
+        ? sum + Number(item.qty)
+        : sum
+    ), 0);
+    const availableQuantity = Number(target.stock) - otherQuantity;
+    if (quantity > availableQuantity) {
+      return { success: false, message: `Máximo disponible: ${Math.max(0, availableQuantity)} unidades.` };
+    }
     setItems((current) => current.map((item) => item.cartItemId === id ? { ...item, qty: quantity } : item));
     return { success: true };
   };
@@ -166,9 +194,14 @@ export const CartProvider = ({ children }) => {
     localStorage.removeItem("bikestore_cart");
     setItems([]);
   };
-  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
-  const tax = Math.round(subtotal * 0.19);
-  const total = subtotal;
+  const subtotalInCents = items.reduce(
+    (sum, item) => sum + Math.round(Number(item.price) * 100) * item.qty,
+    0
+  );
+  const taxInCents = Math.round(subtotalInCents * 0.19);
+  const subtotal = subtotalInCents / 100;
+  const tax = taxInCents / 100;
+  const total = (subtotalInCents + taxInCents) / 100;
   const cartCount = items.reduce((sum, item) => sum + item.qty, 0);
 
   return (

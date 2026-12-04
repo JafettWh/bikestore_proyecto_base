@@ -96,8 +96,8 @@ function AppContent() {
         setSelectedProduct(product);
         handleNavigate("product");
     };
-    const handleAddToCart = (product, qty = 1) => {
-        addItem(product, qty).then((result) => {
+    const handleAddToCart = (product, qty = 1, selectedSize = product.sizes?.[0]) => {
+        addItem(product, qty, selectedSize).then((result) => {
         if (result.success) {
             showToast(result.message, {
                 label: "Ver Carrito",

@@ -44,7 +44,9 @@ export const ProductCard = ({ product, onAddToCart, onViewDetail, }) => {
             <span className="product-card-span-4 product-card-span-style-2">
               {isOutOfStock
             ? "Sin Stock"
-            : `${product.stock} unidades en stock`}
+            : product.sizes?.length
+                ? `Talla predeterminada: ${product.sizes[0]} · ${product.stock} unidades en stock`
+                : `${product.stock} unidades en stock`}
             </span>
           </div>
 

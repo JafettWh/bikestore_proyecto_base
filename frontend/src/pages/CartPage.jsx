@@ -67,6 +67,7 @@ export const CartPage = ({ onNavigate }) => {
                       </h3>
                       <div className="cart-div-9">
                         {item.sizes?.length > 0 && <span>Tallas: <strong>{item.sizes.join(", ")}</strong></span>}
+                        {item.selectedSize && <span>· Talla seleccionada: <strong>{item.selectedSize}</strong></span>}
                         <span>· Existencias disponibles: <strong>{item.stock}</strong></span>
                       </div>
                       <span className="cart-span-3">
@@ -117,12 +118,12 @@ export const CartPage = ({ onNavigate }) => {
 
             <div className="cart-div-14">
               <div className="cart-div-15">
-                <span className="cart-span-6">Subtotal productos:</span>
+                <span className="cart-span-6">Precio base de productos:</span>
                 <span className="cart-span-7">{formatCOP(subtotal)}</span>
               </div>
 
               <div className="cart-div-15">
-                <span className="cart-span-6">IVA (19% incluido):</span>
+                <span className="cart-span-6">IVA (19%):</span>
                 <span className="cart-span-6">{formatCOP(tax)}</span>
               </div>
 
