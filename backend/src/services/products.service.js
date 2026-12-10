@@ -2,6 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const pool = require('../config/db');
 const AppError = require('../utils/AppError');
+const { validateProduct } = require('../utils/product-policy');
 const UPLOAD_DIR = path.join(__dirname, '../../uploads');
 const PUBLIC_PRODUCTS_DIR = path.join(__dirname, '../../../frontend/public/assets/products');
 
@@ -79,19 +80,6 @@ async function listAvailableImages() {
         }
     }
     return images.sort((left, right) => left.name.localeCompare(right.name));
-}
-
-function validateProduct(data) {
-    const name = typeof data.name === 'string' ? data.name.trim() : '';
-    const description = typeof data.description === 'string' ? data.description.trim() : '';
-    const price = Number(data.price);
-    const stock = Number(data.stock);
-    if (!name || !data.section || !data.category || !description) {
-        throw new AppError('Nombre, sección, categoría y descripción son obligatorios', 400);
-    }
-    if (!Number.isFinite(price) || price <= 0) throw new AppError('El precio debe ser mayor a cero', 400);
-    if (!Number.isInteger(stock) || stock < 0) throw new AppError('Las existencias deben ser un entero no negativo', 400);
-    return { name, description, price, stock };
 }
 
 async function categoryIdFor(section, category, connection = pool) {

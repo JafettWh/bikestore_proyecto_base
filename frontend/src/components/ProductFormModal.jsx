@@ -12,7 +12,10 @@ const categoriesBySection = {
   Componentes: ["Transmisión", "Bielas", "Ruedas", "Asiento", "Manubrio", "Cassette"],
   Accesorios: ["Iluminación", "Protección", "Hidratación", "Tecnología", "Herramientas", "Sensores"],
 };
-const PRICE_STEP = 50000;
+const MIN_PRODUCT_PRICE = 1;
+const MAX_PRODUCT_PRICE = 99999999;
+const MIN_PRODUCT_STOCK = 1;
+const MAX_PRODUCT_STOCK = 9999;
 
 export const ProductFormModal = ({
   isOpen,
@@ -129,13 +132,13 @@ export const ProductFormModal = ({
       return;
     }
 
-    if (isNaN(numPrice) || numPrice <= 0) {
-      setError("El precio debe ser un número mayor a 0.");
+    if (!Number.isFinite(numPrice) || numPrice < MIN_PRODUCT_PRICE || numPrice > MAX_PRODUCT_PRICE) {
+      setError("El precio debe estar entre $1 y $99.999.999 COP.");
       return;
     }
 
-    if (isNaN(numStock) || numStock < 0 || !Number.isInteger(numStock)) {
-      setError("Las existencias deben ser un número entero mayor o igual a 0.");
+    if (!Number.isInteger(numStock) || numStock < MIN_PRODUCT_STOCK || numStock > MAX_PRODUCT_STOCK) {
+      setError("Las existencias deben ser un número entero entre 1 y 9.999.");
       return;
     }
     if (!image && !imageFiles.length) {
@@ -246,20 +249,20 @@ export const ProductFormModal = ({
               label="Precio en COP ($)"
               type="number"
               required
-              min={price
-                ? ((Number(price) % PRICE_STEP) + PRICE_STEP) % PRICE_STEP
-                : 0}
-              step={PRICE_STEP}
+              min={MIN_PRODUCT_PRICE}
+              max={MAX_PRODUCT_PRICE}
+              step="any"
               placeholder="Ej. 3500000"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              
             />
             <Input
               label="Existencias"
               type="number"
               required
-              min="0"
+              min={MIN_PRODUCT_STOCK}
+              max={MAX_PRODUCT_STOCK}
+              step="1"
               placeholder="Ej. 10"
               value={stock}
               onChange={(e) => setStock(e.target.value)}

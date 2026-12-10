@@ -269,6 +269,9 @@ Content-Type: application/json
 
 La respuesta exitosa es `201` e incluye el producto creado. Guarda su `data.id` en `productId`.
 
+El precio debe estar entre `$1` y `$99.999.999 COP`, y las existencias entre `1` y `9.999` unidades; la API aplica estos límites tanto al crear como al actualizar. Las compras pueden reducir el stock a cero.
+Los productos ya guardados fuera de estos límites no se modifican automáticamente; ajusta sus valores al rango permitido al editarlos.
+
 Para probar carga de imagen, usa `Body > form-data` en Postman (o la opción equivalente en RapidAPI Client), con estos campos:
 
 | Clave | Tipo | Valor de ejemplo |
@@ -526,7 +529,7 @@ Prueba también estas respuestas esperadas para verificar validaciones y permiso
 | Enviar token inválido o expirado | `401` |
 | Registrar un correo ya existente | `409` |
 | Registrar sin aceptar términos o con contraseña menor de 8 caracteres | `400` |
-| Crear producto con precio no positivo, stock negativo o categoría inexistente | `400` |
+| Crear o actualizar producto con precio menor a `$1`, mayor a `$99.999.999`, stock fuera de `1` a `9.999` o categoría inexistente | `400` |
 | Crear producto sin imagen | `400` |
 | Enviar archivo distinto de JPG/PNG/WEBP o mayor de 20 MB | `400` |
 | Crear o promover admin sin `adminPassword` correcta | `403` |

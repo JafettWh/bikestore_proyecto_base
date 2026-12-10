@@ -75,6 +75,39 @@ Endpoints del flujo: `POST /api/auth/password/forgot`, `POST /api/auth/password/
 
 El pago es simulado: no se almacenan números de tarjeta ni CVV. Las rutas administrativas comprueban JWT y rol en el servidor; las cuentas inactivas pierden acceso de inmediato. Se conserva al menos un administrador activo.
 
+### Crear un administrador mediante la API
+
+`POST /api/auth/register` es público, pero siempre crea una cuenta con rol `cliente`; enviar `role: "admin"` allí no concede permisos administrativos. Para crear un administrador usa `POST /api/admin/users`, que requiere un JWT de un administrador existente y la clave configurada como `ADMIN_CREATION_PASSWORD` en `backend/.env`.
+
+1. Inicia sesión con una cuenta administradora mediante `POST /api/auth/login`. En desarrollo local puedes usar las credenciales `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` de `backend/.env` (por defecto, `admin@bikestore.local` y `BikeStoreAdmin2026!`).
+2. Usa el valor `token` de la respuesta como Bearer token y envía la solicitud de creación con `role: "admin"` y `adminPassword` igual a `ADMIN_CREATION_PASSWORD`. El siguiente ejemplo es para PowerShell:
+
+```powershell
+$baseUrl = 'http://localhost:3000'
+$login = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/auth/login" `
+  -ContentType 'application/json' `
+  -Body (@{
+    email = 'admin@bikestore.local'
+    password = 'BikeStoreAdmin2026!'
+  } | ConvertTo-Json)
+
+$token = $login.token
+$body = @{
+  name = 'Nuevo Administrador'
+  email = 'nuevo.admin@ejemplo.com'
+  role = 'admin'
+  password = 'UnaClaveSegura2026!'
+  adminPassword = 'admin123'
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "$baseUrl/api/admin/users" `
+  -Headers @{ Authorization = "Bearer $token" } `
+  -ContentType 'application/json' `
+  -Body $body
+```
+
+La respuesta correcta es `201 Created` e incluye el identificador de la cuenta creada. Cambia `adminPassword` por el valor real de `ADMIN_CREATION_PASSWORD` y las credenciales de ejemplo por las de tu entorno. La contraseña del nuevo usuario debe tener al menos 8 caracteres y no superar 72 bytes UTF-8. No expongas `ADMIN_CREATION_PASSWORD` en el frontend ni la compartas; cambia el valor predeterminado antes de desplegar. Si aún no tienes un administrador, en desarrollo el seed inicial crea la cuenta definida por `SEED_ADMIN_*`; en producción configura esos valores de forma segura antes del primer inicio.
+
 ## Modelo y trazabilidad documental
 
 El esquema implementa las diez tablas del ER: `usuario`, `rol`, `seccion`, `categoria`, `producto`, `imagen_producto`, `talla_producto`, `pedido`, `detalle_pedido` y `pago`. Las imágenes y tallas son valores relacionados con el producto, no columnas repetidas en `producto`. Cada compra admite uno, dos o tres métodos simulados (tarjeta, PSE y efectivo); los importes se validan para sumar el total, calculado a partir del precio base y un 19% adicional. El checkout recibe productos y cantidades, bloquea filas, valida precios y existencias, y crea pedido, detalle, pagos y descuento de stock en una sola transacción, sin modificar el esquema. El número visible `BS-<id_pedido>` se deriva del identificador, no se guarda por separado. Los datos de entrega se actualizan en el perfil del usuario porque el modelo no conserva una copia por pedido; por eso el historial muestra los datos actuales del perfil. Los carritos viven en `localStorage` (separados por cuenta), no reservan existencias y no tienen tabla ni sesión en el backend. Las claves foráneas, restricciones `UNIQUE`, `CHECK`, estados y transacciones protegen relaciones y stock. Las rutas administrativas siempre requieren JWT de administrador; la contraseña de autorización para asignar el rol admin se valida en el backend.
