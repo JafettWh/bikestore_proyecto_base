@@ -4,11 +4,16 @@ import ProductCard from "../components/ProductCard";
 import Icon from "../components/Icon";
 import Button from "../components/Button";
 import "../assets/styles.css";
+
+const PRODUCTS_PER_PAGE = 12;
+
 export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProduct, }) => {
     // Estados para filtros de CU-01
     const [selectedCategory, setSelectedCategory] = useState("Todas");
     const [selectedSection, setSelectedSection] = useState("Todas");
     const [sortOrder, setSortOrder] = useState("default");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
     // Filtramos solo productos activos para el público (CU-01 alterno 2.2)
     const activeProducts = useMemo(() => {
         return products.filter((p) => p.status === "Activo");
@@ -17,11 +22,13 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
     const categories = useMemo(() => [...new Set(activeProducts
         .filter((product) => selectedSection === "Todas" || product.section === selectedSection)
         .map((product) => product.category))].sort(), [activeProducts, selectedSection]);
-    const filterAndSort = (section) => {
+    const eligibleProducts = useMemo(() => {
+        const query = searchQuery.trim().toLocaleLowerCase();
         let list = activeProducts.filter((product) =>
-            product.section === section &&
             (selectedSection === "Todas" || product.section === selectedSection) &&
-            (selectedCategory === "Todas" || product.category === selectedCategory));
+            (selectedCategory === "Todas" || product.category === selectedCategory) &&
+            (!query || [product.name, product.category, product.description]
+                .some((value) => String(value || "").toLocaleLowerCase().includes(query))));
         if (sortOrder === "asc") {
             list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
         }
@@ -29,12 +36,16 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
             list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
         }
         return list;
-    };
-    const bikeProducts = useMemo(() => filterAndSort("Bicicletas"), [activeProducts, selectedCategory, selectedSection, sortOrder]);
-    const gearProducts = useMemo(() => filterAndSort("Componentes"), [activeProducts, selectedCategory, selectedSection, sortOrder]);
-    const accessoryProducts = useMemo(() => filterAndSort("Accesorios"), [activeProducts, selectedCategory, selectedSection, sortOrder]);
-    const hasProducts = bikeProducts.length + gearProducts.length + accessoryProducts.length > 0;
+    }, [activeProducts, selectedCategory, selectedSection, searchQuery, sortOrder]);
+    const pageCount = Math.ceil(eligibleProducts.length / PRODUCTS_PER_PAGE);
+    const page = Math.min(currentPage, Math.max(pageCount, 1));
+    const pageProducts = eligibleProducts.slice((page - 1) * PRODUCTS_PER_PAGE, page * PRODUCTS_PER_PAGE);
+    const bikeProducts = pageProducts.filter((product) => product.section === "Bicicletas");
+    const gearProducts = pageProducts.filter((product) => product.section === "Componentes");
+    const accessoryProducts = pageProducts.filter((product) => product.section === "Accesorios");
+    const hasProducts = pageProducts.length > 0;
     const hasActiveProducts = activeProducts.length > 0;
+    const resetPage = () => setCurrentPage(1);
     return (<main className="home-main-1">
       {/* Hero Principal */}
       <HeroBanner onExploreCatalog={() => {
@@ -101,20 +112,31 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
           </div>
 
           <div className="home-div-6">
+            <input type="search" value={searchQuery} onChange={(event) => {
+              setSearchQuery(event.target.value);
+              resetPage();
+            }} className="home-input-1" placeholder="Buscar productos..." aria-label="Buscar productos"/>
             <select value={selectedSection} onChange={(event) => {
               setSelectedSection(event.target.value);
               setSelectedCategory("Todas");
+              resetPage();
             }} className="home-select-1" aria-label="Filtrar por sección">
               <option value="Todas">Todas las secciones</option>
               <option value="Bicicletas">Bicicletas</option>
               <option value="Componentes">Componentes</option>
               <option value="Accesorios">Accesorios</option>
             </select>
-            <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="home-select-1" aria-label="Filtrar por categoría">
+            <select value={selectedCategory} onChange={(event) => {
+              setSelectedCategory(event.target.value);
+              resetPage();
+            }} className="home-select-1" aria-label="Filtrar por categoría">
               <option value="Todas">Todas las categorías</option>
               {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
-            <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="home-select-1" aria-label="Ordenar productos">
+            <select value={sortOrder} onChange={(e) => {
+              setSortOrder(e.target.value);
+              resetPage();
+            }} className="home-select-1" aria-label="Ordenar productos">
               <option value="default">Ordenar por: Relevancia</option>
               <option value="asc">Precio: Menor a Mayor</option>
               <option value="desc">Precio: Mayor a Menor</option>
@@ -131,15 +153,19 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
             setSelectedSection("Todas");
             setSelectedCategory("Todas");
             setSortOrder("default");
+            setSearchQuery("");
+            resetPage();
           }}>Restablecer Filtros</Button>
         </div>}
-        {bikeProducts.length > 0 && <div className="home-div-9">
+        {sortOrder !== "default" ? <div className="home-div-9">
+          {pageProducts.map((product) => <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>)}
+        </div> : bikeProducts.length > 0 && <div className="home-div-9">
           {bikeProducts.map((product) => <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>)}
         </div>}
       </section>
 
       {/* SECCIÓN 2: COMPONENTES */}
-      {gearProducts.length > 0 && <section id="componentes" className="home-section-2">
+      {sortOrder === "default" && gearProducts.length > 0 && <section id="componentes" className="home-section-2">
         <div className="home-div-10">
           <div>
             <span className="home-span-3">
@@ -160,7 +186,7 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
       </section>}
 
       {/* SECCIÓN 3: ACCESORIOS */}
-      {accessoryProducts.length > 0 && <section id="accesorios" className="home-section-3">
+      {sortOrder === "default" && accessoryProducts.length > 0 && <section id="accesorios" className="home-section-3">
         <div className="home-div-10">
           <div>
             <span className="home-span-3">
@@ -179,6 +205,19 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
           {accessoryProducts.map((product) => (<ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>))}
         </div>
       </section>}
+      <div className="catalog-pagination-summary" aria-live="polite">
+        Mostrando {eligibleProducts.length ? (page - 1) * PRODUCTS_PER_PAGE + 1 : 0}-
+        {Math.min(page * PRODUCTS_PER_PAGE, eligibleProducts.length)} de {eligibleProducts.length} productos ·
+        {" "}Página {page} de {Math.max(pageCount, 1)}
+      </div>
+      {pageCount > 1 && <nav className="catalog-pagination" aria-label="Paginación del catálogo">
+        <button type="button" onClick={() => setCurrentPage((previousPage) => Math.max(1, previousPage - 1))} disabled={page === 1}>
+          Anterior
+        </button>
+        <button type="button" onClick={() => setCurrentPage((previousPage) => Math.min(pageCount, previousPage + 1))} disabled={page === pageCount}>
+          Siguiente
+        </button>
+      </nav>}
     </main>);
 };
 export default HomePage;
