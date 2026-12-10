@@ -22,6 +22,7 @@ Las URLs ya incluyen `http://localhost:3000/api`; no necesitas crear una variabl
 | Consultar un producto | `GET` | `http://localhost:3000/api/products/{{productId}}` | No |
 | Listar categorías | `GET` | `http://localhost:3000/api/products/categories` | No |
 | Ver imágenes disponibles | `GET` | `http://localhost:3000/api/products/images` | Admin |
+| Guardar imágenes en biblioteca | `POST` | `http://localhost:3000/api/products/images` | Admin |
 | Listar productos de administración | `GET` | `http://localhost:3000/api/products/manage?search=bici&status=Activo` | Admin |
 | Crear producto | `POST` | `http://localhost:3000/api/products` | Admin |
 | Actualizar producto | `PUT` | `http://localhost:3000/api/products/{{productId}}` | Admin |
@@ -233,6 +234,10 @@ El código vence a los 15 minutos, permite hasta cinco intentos y el token de ca
 
 Estas operaciones requieren `token`. No existe una ruta `DELETE` física de productos: el producto se conserva y se inactiva mediante `PATCH`.
 
+### Guardar imágenes en Mis imágenes sin guardar un producto
+
+Usa `POST /api/products/images` con `Body > form-data` y el token de administrador. Agrega la clave `images` para cada archivo que quieras subir (hasta 10 JPG, PNG o WEBP de máximo 20 MB cada uno). La API guarda los archivos en `backend/uploads` y devuelve sus rutas disponibles para reutilizarlas; esta operación no crea ni modifica productos. Después, consulta `GET /api/products/images` o usa las rutas devueltas para elegir explícitamente la imagen principal y las imágenes adicionales al crear o editar un producto. La primera imagen subida nunca se asigna automáticamente como principal.
+
 ### Listar productos de administración
 
 ```http
@@ -282,10 +287,11 @@ Para probar carga de imagen, usa `Body > form-data` en Postman (o la opción equ
 | `description` | Text | `Producto temporal para pruebas de API.` |
 | `price` | Text | `1250000` |
 | `stock` | Text | `8` |
+| `image` | Text | `/assets/products/img-005.jpg` (imagen principal ya guardada) |
 | `sizes` | Text | `["S","M","L"]` |
-| `images` | File | Repite la clave para cargar hasta 10 imágenes JPG, PNG o WEBP (máximo 20 MB cada una) |
+| `images` | File | Opcional; repite la clave para cargar hasta 10 imágenes JPG, PNG o WEBP (máximo 20 MB cada una) como imágenes adicionales |
 
-El campo de archivo debe llamarse exactamente `images`; `image` es la URL de la imagen principal y `gallery` es un arreglo JSON serializado de URLs ya guardadas. Consulta `GET http://localhost:3000/api/products/images` con `token` para obtener las rutas reutilizables de `public/assets/products` y `uploads`.
+El campo de archivo debe llamarse exactamente `images`; `image` es obligatoria y debe ser una URL seleccionada explícitamente como imagen principal; nunca se usa automáticamente el primer archivo subido. `gallery` es un arreglo JSON serializado de URLs adicionales ya guardadas. Para guardar imágenes en la biblioteca sin crear ni modificar el producto, usa el endpoint separado `POST /api/products/images`.
 
 Los archivos nuevos se escriben en `backend/uploads`. La imagen principal y las adicionales se guardan como filas de `imagen_producto.imagen_producto`; el producto no tiene una columna de imagen. Las imágenes que ya están en `frontend/public/assets/products` se reutilizan por su ruta y no se copian a `uploads`.
 

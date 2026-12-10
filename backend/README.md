@@ -67,7 +67,7 @@ Endpoints del flujo: `POST /api/auth/password/forgot`, `POST /api/auth/password/
 | GET | `/api/products/manage` | Admin | Buscar/filtrar todos los productos |
 | POST/PUT | `/api/products`, `/api/products/:id` | Admin | Crear/actualizar producto |
 | PATCH | `/api/products/:id/deactivate`, `/api/products/:id/reactivate` | Admin | Inactivar o reactivar producto |
-| GET | `/api/products/images` | Admin | Listar imágenes guardadas para asignarlas a productos |
+| GET/POST | `/api/products/images` | Admin | Listar o guardar imágenes en la biblioteca, sin crear un producto |
 | GET/POST | `/api/admin/users` | Admin | Consultar y crear usuarios |
 | PUT/PATCH | `/api/admin/users/:id` | Admin | Actualizar, inactivar o reactivar cuentas |
 | GET/POST | `/api/orders/mine`, `/api/orders` | Cliente | Historial y compra con pago simulado |

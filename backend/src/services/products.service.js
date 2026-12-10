@@ -198,7 +198,7 @@ async function createProduct(data, fileNames = []) {
         const { categoryId } = await categoryIdFor(data.section, data.category);
         const uploadedImages = fileNames.map((fileName) => `/uploads/${fileName}`);
         const requestedImages = [...new Set([...arrayValue(data.gallery), ...uploadedImages])];
-        const image = data.image || uploadedImages[0] || requestedImages[0] || null;
+        const image = data.image || null;
         if (!image) throw new AppError('La imagen del producto es obligatoria', 400);
         connection = await pool.getConnection();
         await connection.beginTransaction();
@@ -249,7 +249,7 @@ async function updateProduct(id, data, fileNames = []) {
         const merged = { ...current, ...data };
         const validated = validateProduct(merged);
         const { categoryId } = await categoryIdFor(merged.section, merged.category);
-        const image = data.image || fileNames[0] && `/uploads/${fileNames[0]}` || current.image;
+        const image = data.image || current.image;
         const galleryChanged = data.gallery !== undefined || data.image !== undefined || fileNames.length > 0;
         const updatedGallery = [...new Set([
             ...arrayValue(data.gallery),

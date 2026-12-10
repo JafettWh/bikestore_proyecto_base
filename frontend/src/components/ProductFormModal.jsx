@@ -34,6 +34,8 @@ export const ProductFormModal = ({
   const [filePreviews, setFilePreviews] = useState([]);
   const [availableImages, setAvailableImages] = useState([]);
   const [imagesLoadError, setImagesLoadError] = useState("");
+  const [imageUploadMessage, setImageUploadMessage] = useState("");
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [sizes, setSizes] = useState("");
   const [etiqueta, setEtiqueta] = useState("");
   const [description, setDescription] = useState("");
@@ -71,6 +73,7 @@ export const ProductFormModal = ({
       setImage(productToEdit.image || "");
       setGallery(Array.isArray(productToEdit.gallery) ? productToEdit.gallery : []);
       setImageFiles([]);
+      setImageUploadMessage("");
       setSizes(Array.isArray(productToEdit.sizes) ? productToEdit.sizes.join(", ") : "");
       setEtiqueta(productToEdit.etiqueta || "");
       setDescription(productToEdit.description || "");
@@ -96,6 +99,7 @@ export const ProductFormModal = ({
       setImage("");
       setGallery([]);
       setImageFiles([]);
+      setImageUploadMessage("");
       setSizes("");
       setEtiqueta("");
       setDescription("");
@@ -117,6 +121,36 @@ export const ProductFormModal = ({
     ...(productToEdit?.image ? [{ url: productToEdit.image, name: productToEdit.image.split("/").pop() }] : []),
     ...(productToEdit?.gallery || []).map((url) => ({ url, name: url.split("/").pop() })),
   ].map((option) => [option.url, option])).values()];
+
+  const handleSaveImagesToLibrary = async () => {
+    if (!imageFiles.length) {
+      setError("Selecciona al menos una imagen para guardar.");
+      return;
+    }
+
+    setIsUploadingImages(true);
+    setError("");
+    setImageUploadMessage("");
+    try {
+      const body = new FormData();
+      imageFiles.forEach((file) => body.append("images", file));
+      const { data } = await apiRequest("/products/images", {
+        method: "POST",
+        token,
+        body,
+      });
+      setAvailableImages((current) => [...new Map(
+        [...current, ...data].map((option) => [option.url, option]),
+      ).values()]);
+      setImageFiles([]);
+      setImageUploadMessage(`${data.length} imagen(es) guardada(s) en Mis imágenes. Elige manualmente la principal o las adicionales.`);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (uploadError) {
+      setError(uploadError.message || "No fue posible guardar las imágenes.");
+    } finally {
+      setIsUploadingImages(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -141,8 +175,12 @@ export const ProductFormModal = ({
       setError("Las existencias deben ser un número entero entre 1 y 9.999.");
       return;
     }
-    if (!image && !imageFiles.length) {
-      setError("Selecciona una imagen del producto.");
+    if (imageFiles.length) {
+      setError("Guarda primero las imágenes en Mis imágenes o quítalas antes de guardar el producto.");
+      return;
+    }
+    if (!image) {
+      setError("Selecciona una imagen principal de Mis imágenes guardadas.");
       return;
     }
 
@@ -163,7 +201,6 @@ export const ProductFormModal = ({
           ...gallery,
           ...(productToEdit?.image && productToEdit.image !== image ? [productToEdit.image] : []),
         ])].filter((url) => url !== image),
-        imageFiles,
         sizes: productSizes,
         etiqueta: etiqueta.trim() || undefined,
         description: description.trim(),
@@ -296,15 +333,12 @@ export const ProductFormModal = ({
               ))}
             </select>
 
-            {(image || filePreviews.length > 0) && (
+            {image && (
               <div className="product-form-image-preview">
-                <img
-                  src={image ? asset(image) : filePreviews[0].url}
-                  alt="Vista previa de la imagen principal"
-                />
+                <img src={asset(image)} alt="Vista previa de la imagen principal" />
                 <div>
                   <strong>Vista previa de imagen principal</strong>
-                  <span>{image || `${filePreviews[0]?.name} (se usará como principal al guardar)`}</span>
+                  <span>{image}</span>
                 </div>
               </div>
             )}
@@ -340,35 +374,42 @@ export const ProductFormModal = ({
                 <p className="product-form-image-notice">No hay imágenes guardadas disponibles. Puedes subir archivos nuevos.</p>
               )}
               <p className="product-form-image-notice">
-                Las imágenes guardadas se reutilizan desde <code>frontend/public/assets/products</code> o <code>backend/uploads</code>. Al guardar, la ruta principal queda vinculada al producto y las adicionales a su galería en la base de datos.
+                Las imágenes nuevas se guardan aquí por separado. Elige explícitamente la imagen principal y las adicionales; guardarlas en Mis imágenes no modifica el producto.
               </p>
             </div>
 
             <label className="product-form-modal-label-1" htmlFor="product-image-file">
               Subir imágenes nuevas (JPG, PNG o WEBP; hasta 10 archivos de 20 MB cada uno)
             </label>
+            <p className="product-form-image-notice">
+              Al seleccionar archivos no se asignarán como imagen principal. Usa “Guardar en Mis imágenes” para almacenarlos sin guardar el producto.
+            </p>
             <input ref={fileInputRef} id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
               const files = Array.from(event.target.files || []);
               if (files.length > 10 || files.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20 * 1024 * 1024)) {
                 setError("Selecciona hasta 10 imágenes JPG, PNG o WEBP de máximo 20 MB cada una.");
+                setImageUploadMessage("");
                 setImageFiles([]);
                 event.target.value = "";
                 return;
               }
               setImageFiles(files);
+              setImageUploadMessage("");
               setError("");
             }} />
             {filePreviews.length > 0 && (
               <>
                 <p className="product-form-image-notice">
-                  {image ? "Los archivos nuevos se agregarán como imágenes adicionales." : "El primer archivo será la imagen principal; los demás se agregarán a la galería."}
-                  {" "}Al guardar, los archivos se almacenan en <code>backend/uploads</code> y sus rutas quedan vinculadas al producto.
+                  {filePreviews.length} imagen(es) seleccionada(s). Aún no están guardadas y ninguna será principal automáticamente.
                 </p>
+                <Button type="button" variant="outline" size="sm" onClick={handleSaveImagesToLibrary} disabled={isUploadingImages}>
+                  {isUploadingImages ? "Guardando imágenes..." : `Guardar ${filePreviews.length} en Mis imágenes`}
+                </Button>
                 <div className="product-form-image-grid">
                   {filePreviews.map((preview, index) => (
                     <div className="product-form-image-option product-form-image-upload" key={`${preview.name}-${index}`}>
                       <img src={preview.url} alt={`Vista previa de ${preview.name}`} />
-                      <span>{preview.name}{!image && index === 0 ? " · Principal al guardar" : " · Nueva"}</span>
+                      <span>{preview.name} · Pendiente de guardar</span>
                     </div>
                   ))}
                 </div>
@@ -377,6 +418,7 @@ export const ProductFormModal = ({
                   className="product-form-clear-images"
                   onClick={() => {
                     setImageFiles([]);
+                    setImageUploadMessage("");
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
                 >
@@ -384,6 +426,7 @@ export const ProductFormModal = ({
                 </button>
               </>
             )}
+            {imageUploadMessage && <p className="product-form-image-notice" role="status">{imageUploadMessage}</p>}
           </div>
 
           <div className="product-form-modal-div-9">
