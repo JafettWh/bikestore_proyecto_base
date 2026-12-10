@@ -3,6 +3,10 @@ CREATE DATABASE IF NOT EXISTS bikestore
   COLLATE utf8mb4_unicode_ci;
 USE bikestore;
 
+/*------------------------------------------------------------------------------*/
+/*----------------------- TABLAS DE BIKESTORE ----------------------------------*/
+/*------------------------------------------------------------------------------*/
+
 CREATE TABLE IF NOT EXISTS rol (
   id_rol INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nombre_rol ENUM('admin', 'cliente') NOT NULL UNIQUE,
@@ -11,16 +15,6 @@ CREATE TABLE IF NOT EXISTS rol (
   crud_update BOOLEAN NOT NULL DEFAULT FALSE,
   crud_delete BOOLEAN NOT NULL DEFAULT FALSE
 );
-
-INSERT INTO rol (nombre_rol, crud_create, crud_read, crud_update, crud_delete)
-VALUES
-  ('admin', TRUE, TRUE, TRUE, TRUE),
-  ('cliente', FALSE, TRUE, FALSE, FALSE)
-ON DUPLICATE KEY UPDATE
-  crud_create = VALUES(crud_create),
-  crud_read = VALUES(crud_read),
-  crud_update = VALUES(crud_update),
-  crud_delete = VALUES(crud_delete);
 
 CREATE TABLE IF NOT EXISTS usuario (
   id_usuario BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -53,34 +47,6 @@ CREATE TABLE IF NOT EXISTS categoria (
   UNIQUE KEY uq_category_section_name (id_seccion, nombre_categoria),
   CONSTRAINT fk_categories_section FOREIGN KEY (id_seccion) REFERENCES seccion(id_seccion)
 );
-
-INSERT INTO seccion (nombre_seccion)
-VALUES ('Bicicletas'), ('Componentes'), ('Accesorios')
-ON DUPLICATE KEY UPDATE nombre_seccion = VALUES(nombre_seccion);
-
-INSERT INTO categoria (id_seccion, nombre_categoria)
-SELECT s.id_seccion, c.nombre_categoria
-FROM seccion s
-JOIN (
-  SELECT 'Bicicletas' AS section_name, 'Montaña' AS nombre_categoria UNION ALL
-  SELECT 'Bicicletas', 'Carretera / Ruta' UNION ALL
-  SELECT 'Bicicletas', 'Carretera / Endurance' UNION ALL
-  SELECT 'Bicicletas', 'Gravel' UNION ALL
-  SELECT 'Bicicletas', 'E-Bike' UNION ALL
-  SELECT 'Componentes', 'Transmisión' UNION ALL
-  SELECT 'Componentes', 'Bielas' UNION ALL
-  SELECT 'Componentes', 'Ruedas' UNION ALL
-  SELECT 'Componentes', 'Asiento' UNION ALL
-  SELECT 'Componentes', 'Manubrio' UNION ALL
-  SELECT 'Componentes', 'Cassette' UNION ALL
-  SELECT 'Accesorios', 'Iluminación' UNION ALL
-  SELECT 'Accesorios', 'Protección' UNION ALL
-  SELECT 'Accesorios', 'Hidratación' UNION ALL
-  SELECT 'Accesorios', 'Tecnología' UNION ALL
-  SELECT 'Accesorios', 'Herramientas' UNION ALL
-  SELECT 'Accesorios', 'Sensores'
-) c ON c.section_name = s.nombre_seccion
-ON DUPLICATE KEY UPDATE nombre_categoria = VALUES(nombre_categoria);
 
 CREATE TABLE IF NOT EXISTS producto (
   id_producto BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -153,6 +119,48 @@ CREATE TABLE IF NOT EXISTS pago (
   ),
   INDEX idx_payments_order (id_pedido)
 );
+
+/*------------------------------------------------------------------------------*/
+/*--------------------------- INSERCIONES --------------------------------------*/
+/*------------------------------------------------------------------------------*/
+
+INSERT INTO rol (nombre_rol, crud_create, crud_read, crud_update, crud_delete)
+VALUES
+  ('admin', TRUE, TRUE, TRUE, TRUE),
+  ('cliente', FALSE, TRUE, FALSE, FALSE)
+ON DUPLICATE KEY UPDATE
+  crud_create = VALUES(crud_create),
+  crud_read = VALUES(crud_read),
+  crud_update = VALUES(crud_update),
+  crud_delete = VALUES(crud_delete);
+
+INSERT INTO seccion (nombre_seccion)
+VALUES ('Bicicletas'), ('Componentes'), ('Accesorios')
+ON DUPLICATE KEY UPDATE nombre_seccion = VALUES(nombre_seccion);
+
+INSERT INTO categoria (id_seccion, nombre_categoria)
+SELECT s.id_seccion, c.nombre_categoria
+FROM seccion s
+JOIN (
+  SELECT 'Bicicletas' AS section_name, 'Montaña' AS nombre_categoria UNION ALL
+  SELECT 'Bicicletas', 'Carretera / Ruta' UNION ALL
+  SELECT 'Bicicletas', 'Carretera / Endurance' UNION ALL
+  SELECT 'Bicicletas', 'Gravel' UNION ALL
+  SELECT 'Bicicletas', 'E-Bike' UNION ALL
+  SELECT 'Componentes', 'Transmisión' UNION ALL
+  SELECT 'Componentes', 'Bielas' UNION ALL
+  SELECT 'Componentes', 'Ruedas' UNION ALL
+  SELECT 'Componentes', 'Asiento' UNION ALL
+  SELECT 'Componentes', 'Manubrio' UNION ALL
+  SELECT 'Componentes', 'Cassette' UNION ALL
+  SELECT 'Accesorios', 'Iluminación' UNION ALL
+  SELECT 'Accesorios', 'Protección' UNION ALL
+  SELECT 'Accesorios', 'Hidratación' UNION ALL
+  SELECT 'Accesorios', 'Tecnología' UNION ALL
+  SELECT 'Accesorios', 'Herramientas' UNION ALL
+  SELECT 'Accesorios', 'Sensores'
+) c ON c.section_name = s.nombre_seccion
+ON DUPLICATE KEY UPDATE nombre_categoria = VALUES(nombre_categoria);
 
 INSERT INTO producto (id_categoria, nombre_producto, descripcion_general, especificaciones_tecnicas, precio_producto, stock, etiqueta)
 SELECT c.id_categoria, seed.name, seed.description, seed.specs, seed.price, seed.stock, seed.etiqueta
