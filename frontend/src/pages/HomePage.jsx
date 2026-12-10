@@ -13,7 +13,7 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
     const [selectedSection, setSelectedSection] = useState("Todas");
     const [sortOrder, setSortOrder] = useState("default");
     const [searchQuery, setSearchQuery] = useState("");
-    const [currentPage, setCurrentPage] = useState(1);
+    const [sectionPages, setSectionPages] = useState({});
     // Filtramos solo productos activos para el público (CU-01 alterno 2.2)
     const activeProducts = useMemo(() => {
         return products.filter((p) => p.status === "Activo");
@@ -37,15 +37,49 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
         }
         return list;
     }, [activeProducts, selectedCategory, selectedSection, searchQuery, sortOrder]);
-    const pageCount = Math.ceil(eligibleProducts.length / PRODUCTS_PER_PAGE);
-    const page = Math.min(currentPage, Math.max(pageCount, 1));
-    const pageProducts = eligibleProducts.slice((page - 1) * PRODUCTS_PER_PAGE, page * PRODUCTS_PER_PAGE);
-    const bikeProducts = pageProducts.filter((product) => product.section === "Bicicletas");
-    const gearProducts = pageProducts.filter((product) => product.section === "Componentes");
-    const accessoryProducts = pageProducts.filter((product) => product.section === "Accesorios");
-    const hasProducts = pageProducts.length > 0;
+    const getSectionProducts = (section) => {
+        const allProducts = eligibleProducts.filter((product) => product.section === section);
+        const pageCount = Math.ceil(allProducts.length / PRODUCTS_PER_PAGE);
+        const page = Math.min(sectionPages[section] || 1, Math.max(pageCount, 1));
+        return {
+            allProducts,
+            page,
+            pageCount,
+            visibleProducts: allProducts.slice((page - 1) * PRODUCTS_PER_PAGE, page * PRODUCTS_PER_PAGE),
+        };
+    };
+    const bikePagination = getSectionProducts("Bicicletas");
+    const gearPagination = getSectionProducts("Componentes");
+    const accessoryPagination = getSectionProducts("Accesorios");
+    const bikeProducts = bikePagination.visibleProducts;
+    const gearProducts = gearPagination.visibleProducts;
+    const accessoryProducts = accessoryPagination.visibleProducts;
+    const hasProducts = eligibleProducts.length > 0;
     const hasActiveProducts = activeProducts.length > 0;
-    const resetPage = () => setCurrentPage(1);
+    const resetPages = () => setSectionPages({});
+    const renderPagination = (section, pagination) => pagination.allProducts.length > PRODUCTS_PER_PAGE && (
+        <>
+          <div className="catalog-pagination-summary" aria-live="polite">
+            Mostrando {(pagination.page - 1) * PRODUCTS_PER_PAGE + 1}-
+            {Math.min(pagination.page * PRODUCTS_PER_PAGE, pagination.allProducts.length)} de {pagination.allProducts.length} productos ·
+            {" "}Página {pagination.page} de {pagination.pageCount}
+          </div>
+          <nav className="catalog-pagination" aria-label={`Paginación de ${section}`}>
+            <button type="button" onClick={() => setSectionPages((pages) => ({
+              ...pages,
+              [section]: Math.max(1, pagination.page - 1),
+            }))} disabled={pagination.page === 1}>
+              Anterior
+            </button>
+            <button type="button" onClick={() => setSectionPages((pages) => ({
+              ...pages,
+              [section]: Math.min(pagination.pageCount, pagination.page + 1),
+            }))} disabled={pagination.page === pagination.pageCount}>
+              Siguiente
+            </button>
+          </nav>
+        </>
+    );
     return (<main className="home-main-1">
       {/* Hero Principal */}
       <HeroBanner onExploreCatalog={() => {
@@ -114,12 +148,12 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
           <div className="home-div-6">
             <input type="search" value={searchQuery} onChange={(event) => {
               setSearchQuery(event.target.value);
-              resetPage();
+              resetPages();
             }} className="home-input-1" placeholder="Buscar productos..." aria-label="Buscar productos"/>
             <select value={selectedSection} onChange={(event) => {
               setSelectedSection(event.target.value);
               setSelectedCategory("Todas");
-              resetPage();
+              resetPages();
             }} className="home-select-1" aria-label="Filtrar por sección">
               <option value="Todas">Todas las secciones</option>
               <option value="Bicicletas">Bicicletas</option>
@@ -128,14 +162,14 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
             </select>
             <select value={selectedCategory} onChange={(event) => {
               setSelectedCategory(event.target.value);
-              resetPage();
+              resetPages();
             }} className="home-select-1" aria-label="Filtrar por categoría">
               <option value="Todas">Todas las categorías</option>
               {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
             <select value={sortOrder} onChange={(e) => {
               setSortOrder(e.target.value);
-              resetPage();
+              resetPages();
             }} className="home-select-1" aria-label="Ordenar productos">
               <option value="default">Ordenar por: Relevancia</option>
               <option value="asc">Precio: Menor a Mayor</option>
@@ -154,18 +188,17 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
             setSelectedCategory("Todas");
             setSortOrder("default");
             setSearchQuery("");
-            resetPage();
+            resetPages();
           }}>Restablecer Filtros</Button>
         </div>}
-        {sortOrder !== "default" ? <div className="home-div-9">
-          {pageProducts.map((product) => <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>)}
-        </div> : bikeProducts.length > 0 && <div className="home-div-9">
+        {bikeProducts.length > 0 && <div className="home-div-9">
           {bikeProducts.map((product) => <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>)}
         </div>}
+        {renderPagination("Bicicletas", bikePagination)}
       </section>
 
       {/* SECCIÓN 2: COMPONENTES */}
-      {sortOrder === "default" && gearProducts.length > 0 && <section id="componentes" className="home-section-2">
+      {gearProducts.length > 0 && <section id="componentes" className="home-section-2">
         <div className="home-div-10">
           <div>
             <span className="home-span-3">
@@ -183,10 +216,11 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
         <div className="home-div-9">
           {gearProducts.map((product) => (<ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>))}
         </div>
+        {renderPagination("Componentes", gearPagination)}
       </section>}
 
       {/* SECCIÓN 3: ACCESORIOS */}
-      {sortOrder === "default" && accessoryProducts.length > 0 && <section id="accesorios" className="home-section-3">
+      {accessoryProducts.length > 0 && <section id="accesorios" className="home-section-3">
         <div className="home-div-10">
           <div>
             <span className="home-span-3">
@@ -204,20 +238,8 @@ export const HomePage = ({ products = [], error = "", onAddToCart, onSelectProdu
         <div className="home-div-9">
           {accessoryProducts.map((product) => (<ProductCard key={product.id} product={product} onAddToCart={onAddToCart} onViewDetail={onSelectProduct}/>))}
         </div>
+        {renderPagination("Accesorios", accessoryPagination)}
       </section>}
-      <div className="catalog-pagination-summary" aria-live="polite">
-        Mostrando {eligibleProducts.length ? (page - 1) * PRODUCTS_PER_PAGE + 1 : 0}-
-        {Math.min(page * PRODUCTS_PER_PAGE, eligibleProducts.length)} de {eligibleProducts.length} productos ·
-        {" "}Página {page} de {Math.max(pageCount, 1)}
-      </div>
-      {pageCount > 1 && <nav className="catalog-pagination" aria-label="Paginación del catálogo">
-        <button type="button" onClick={() => setCurrentPage((previousPage) => Math.max(1, previousPage - 1))} disabled={page === 1}>
-          Anterior
-        </button>
-        <button type="button" onClick={() => setCurrentPage((previousPage) => Math.min(pageCount, previousPage + 1))} disabled={page === pageCount}>
-          Siguiente
-        </button>
-      </nav>}
     </main>);
 };
 export default HomePage;
